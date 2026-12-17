@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+api/storage/*
+!api/storage/.gitkeep
+!api/storage/.htaccess
+*.log
+.DS_Store

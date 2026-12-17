@@ -1,0 +1,6 @@
+import { useEffect } from 'react';
+export default function useDocumentTitle(title) {
+  useEffect(() => {
+    document.title = title ? `${title} — Kinora` : 'Kinora — Filmlar, seriallar va anime';
+  }, [title]);
+}
