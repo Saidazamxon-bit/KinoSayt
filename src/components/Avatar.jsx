@@ -1,8 +1,8 @@
 import Mascot from './Mascot';
 
 export const AVATARS = {
-  crimson: ['#ff3d57', '#7a1f4d'],
-  violet: ['#8a5cff', '#2f1f6b'],
+  crimson: ['#f2792b', '#7a1f4d'],
+  violet: ['#f2a65a', '#2f1f6b'],
   ocean: ['#2fb4ff', '#173d7a'],
   mint: ['#3ddc97', '#135449'],
   amber: ['#ffc94d', '#8a3d12'],

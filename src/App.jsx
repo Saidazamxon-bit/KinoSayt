@@ -15,6 +15,8 @@ const Search = lazy(() => import('./pages/Search'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Library = lazy(() => import('./pages/Library'));
 const Auth = lazy(() => import('./pages/Auth'));
+const Schedule = lazy(() => import('./pages/Schedule'));
+const Premium = lazy(() => import('./pages/Premium'));
 const NotFound = lazy(() => import('./pages/Static').then((m) => ({ default: m.NotFound })));
 const About = lazy(() => import('./pages/Static').then((m) => ({ default: m.About })));
 const Contact = lazy(() => import('./pages/Static').then((m) => ({ default: m.Contact })));
@@ -65,6 +67,8 @@ export default function App() {
             <Route path="/watchlist" element={<Library list="watchlist" key="w" />} />
             <Route path="/login" element={<GuestOnly><Auth mode="login" key="l" /></GuestOnly>} />
             <Route path="/register" element={<GuestOnly><Auth mode="register" key="r" /></GuestOnly>} />
+            <Route path="/schedule" element={<Schedule />} />
+            <Route path="/premium" element={<Premium />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="*" element={<NotFound />} />

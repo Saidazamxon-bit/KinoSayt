@@ -42,15 +42,14 @@ export default function MediaCard({ media, rank, size = 'md' }) {
     fn();
   };
 
+  const kind = media.type === 'tv' ? (media.anime ? 'Anime' : 'Serial') : media.anime ? 'Anime' : 'Film';
   return (
     <article className={`mcard mcard--${size} ${rank ? 'mcard--ranked' : ''}`}>
-      {rank && <span className="mcard__rank" aria-hidden="true">{rank}</span>}
       <Link to={mediaPath(media)} className="mcard__link" aria-label={`${media.title}${media.year ? `, ${media.year}` : ''}`}>
         <div className="mcard__poster">
-          <SmartImage path={media.poster} size="w342" srcSet={posterSet(media.poster)} sizes="(max-width: 600px) 40vw, 200px" alt="" title={media.title} />
-          <div className="mcard__badges">
-            {media.type === 'tv' && <span className="badge badge--glass">{media.anime ? 'Anime' : 'Serial'}</span>}
-          </div>
+          <SmartImage path={media.poster} size="w342" srcSet={posterSet(media.poster)} sizes="(max-width: 600px) 40vw, 260px" alt="" title={media.title} />
+          <span className="mcard__tag">{kind}</span>
+          {rank && <span className="mcard__rank" aria-hidden="true">{String(rank).padStart(2, '0')}</span>}
           <div className="mcard__overlay">
             <button className="mcard__play" onClick={stop(() => navigate(watchPath(media)))} aria-label={`${media.title} — ko‘rish`}>
               <Icon name="play" size={18} />
@@ -63,16 +62,18 @@ export default function MediaCard({ media, rank, size = 'md' }) {
                 <Icon name={fav ? 'heartFill' : 'heart'} size={16} />
               </button>
             </div>
-            <div className="mcard__meta">
-              {genres.length > 0 && <span>{genres.join(' · ')}</span>}
-            </div>
+            {genres.length > 0 && <div className="mcard__meta">{genres.join(' · ')}</div>}
           </div>
         </div>
         <div className="mcard__info">
-          <h3 className="mcard__title">{media.title}</h3>
+          <div className="mcard__row">
+            <h3 className="mcard__title">{media.title}</h3>
+            <Icon name="arrowUpRight" size={14} className="mcard__arrow" />
+          </div>
           <div className="mcard__sub">
-            <Rating value={media.rating} />
             {media.year && <span>{media.year}</span>}
+            <span>{media.type === 'tv' ? 'Serial' : 'Film'}</span>
+            {media.rating > 0 && <Rating value={media.rating} />}
           </div>
         </div>
       </Link>

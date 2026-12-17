@@ -12,7 +12,7 @@ import { GENRES } from '../data/genres';
 
 const RECENT = 'kinora:recentSearches';
 const SUGGEST = ['Nolan', 'Anime', 'Komediya', 'Breaking Bad', 'Miyazaki', 'Triller'];
-const GENRE_TILES = [[28, '#ff3d57'], [16, '#8a5cff'], [35, '#ffc94d'], [27, '#3a4060'], [878, '#2fb4ff'], [10749, '#ff7aa8'], [18, '#3ddc97'], [53, '#ff8a3d']];
+const GENRE_TILES = [[28, '#f2792b'], [16, '#f2a65a'], [35, '#ffc94d'], [27, '#3a4060'], [878, '#2fb4ff'], [10749, '#ff7aa8'], [18, '#3ddc97'], [53, '#ff8a3d']];
 
 export default function Search() {
   const [sp, setSp] = useSearchParams();

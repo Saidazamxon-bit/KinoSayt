@@ -5,8 +5,8 @@ import { useAuth } from '../store/AuthContext';
 
 const TABS = [
   { to: '/', icon: 'home', label: 'Asosiy', end: true },
-  { to: '/browse/movie', icon: 'film', label: 'Filmlar' },
-  { to: '/browse/anime', icon: 'spark', label: 'Anime' },
+  { to: '/browse/tv', icon: 'film', label: 'Katalog' },
+  { to: '/schedule', icon: 'calendar', label: 'Jadval' },
   { to: '/search', icon: 'search', label: 'Qidiruv' },
 ];
 

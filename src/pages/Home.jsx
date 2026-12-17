@@ -1,18 +1,21 @@
+import { Link } from 'react-router-dom';
 import Hero from '../components/Hero';
 import Row from '../components/Row';
-import { ContinueCard } from '../components/MediaCard';
+import Icon from '../components/Icon';
 import Mascot from '../components/Mascot';
+import { ContinueCard } from '../components/MediaCard';
 import useAsync from '../hooks/useAsync';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { getRecommendations, getSection } from '../services/catalog';
 import { useLibrary } from '../store/LibraryContext';
 import { useAuth } from '../store/AuthContext';
-import { Link } from 'react-router-dom';
 
 function Section({ k, ...props }) {
   const { data, loading, error, reload } = useAsync(() => getSection(k), [k]);
   return <Row items={data} loading={loading} error={error} onRetry={reload} {...props} />;
 }
+
+const GENRE_LIST = [[28, 'Jangari'], [18, 'Drama'], [35, 'Komediya'], [878, 'Fantastika'], [9648, 'Detektiv']];
 
 export default function Home() {
   useDocumentTitle('');
@@ -26,44 +29,65 @@ export default function Home() {
     <div className="page home">
       <Hero items={trending.data} loading={trending.loading} />
 
+      <section className="strip">
+        <div className="container strip__inner">
+          <div>
+            <span className="kicker">Sizning kinozalingiz</span>
+            <h2 className="strip__title">Filmlar, seriallar va anime — bir joyda</h2>
+          </div>
+          <Link to="/schedule" className="strip__link">
+            <Icon name="calendar" size={22} />
+            <span><strong>Yangi qism qachon chiqadi?</strong><small>Chiqish jadvalini ko‘ring</small></span>
+            <Icon name="arrowUpRight" size={16} />
+          </Link>
+        </div>
+      </section>
+
       <div className="home__rows">
         {lib.continueWatching.length > 0 && (
           <Row
+            eyebrow="To‘xtagan joyingizdan"
             title="Ko‘rishni davom ettirish"
-            icon="history"
             landscape
             items={lib.continueWatching.slice(0, 12)}
             renderItem={(e) => <ContinueCard key={`${e.media.type}${e.media.id}`} entry={e} onRemove={lib.removeProgress} />}
           />
         )}
-        <Row title="Trenddagilar" icon="fire" items={trending.data?.slice(0, 10)} loading={trending.loading} error={trending.error} onRetry={trending.reload} ranked link="/browse/movie?sort=trending" />
-        <Section k="popularMovies" title="Mashhur filmlar" link="/browse/movie?sort=popular" />
-        <Section k="latest" title="Yangi chiqqanlar" icon="calendar" link="/browse/movie?sort=new" />
-
-        <section className="container">
-          <div className="promo">
-            <div className="promo__text">
-              <span className="promo__eyebrow"><span className="dot" /> Anime olami</span>
-              <h2>Har hafta yangi qismlar — Kiko siz uchun saralab qo‘ydi</h2>
-              <p>Eng mashhur shōnen, fantastika va romantik animelar. Mavsumlar, qismlar va subtitrlar bilan.</p>
-              <Link to="/browse/anime" className="btn btn--violet">Anime katalogi</Link>
-            </div>
-            <Mascot mood="love" size={170} className="promo__kiko" />
-          </div>
-        </section>
-
-        <Section k="anime" title="Anime" icon="spark" link="/browse/anime" />
-        <Section k="topRated" title="Eng yuqori reytingli" icon="trophy" link="/browse/movie?sort=rating" />
-        <Section k="tv" title="Seriallar" icon="tv" link="/browse/tv" />
+        <Section k="latest" eyebrow="Katalog yangiliklari" title="Yangi qo‘shilganlar" link="/browse/movie?sort=new" />
+        <Row eyebrow="Haftaning tanlovi" title="Trenddagilar" items={trending.data?.slice(0, 10)} loading={trending.loading} error={trending.error} onRetry={trending.reload} ranked link="/browse/movie?sort=trending" />
+        <Section k="tv" eyebrow="Tomosha uchun tanlov" title="Mashhur seriallar" link="/browse/tv" />
+        <Section k="anime" eyebrow="Yaponiya animatsiyasi" title="Anime" link="/browse/anime" />
+        <Section k="popularMovies" eyebrow="Ko‘pchilik ko‘rmoqda" title="Mashhur filmlar" link="/browse/movie" />
+        <Section k="topRated" eyebrow="Tanqidchilar tanlovi" title="Eng yuqori reytingli" link="/browse/movie?sort=rating" ranked />
         <Row
+          eyebrow={seed ? `«${seed.title}» asosida` : 'Shaxsiy tanlov'}
           title={user ? `${user.name.split(' ')[0]}, siz uchun tavsiyalar` : 'Siz uchun tavsiyalar'}
-          subtitle={seed ? `«${seed.title}» asosida` : 'Ko‘rgan va yoqtirganlaringiz asosida yangilanib boradi'}
           items={rec.data}
           loading={rec.loading}
           error={rec.error}
           onRetry={rec.reload}
         />
-        <Section k="topTv" title="Eng yaxshi seriallar" link="/browse/tv?sort=rating" />
+
+        <section className="container genres-block">
+          <div className="genres-block__intro">
+            <span className="kicker">Kayfiyatga qarab</span>
+            <h2>Bugun qanday hikoya tomosha qilamiz?</h2>
+            <Mascot mood="thinking" size={110} className="genres-block__kiko" />
+          </div>
+          <ol className="genres-block__list">
+            {GENRE_LIST.map(([id, name], i) => (
+              <li key={id}>
+                <Link to={`/browse/movie?genre=${id}`}>
+                  <small>{String(i + 1).padStart(2, '0')}</small>
+                  <span>{name}</span>
+                  <Icon name="arrowRight" size={20} />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <Section k="topTv" eyebrow="Vaqt sinovidan o‘tgan" title="Eng yaxshi seriallar" link="/browse/tv?sort=rating" />
       </div>
     </div>
   );

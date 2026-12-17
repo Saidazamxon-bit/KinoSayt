@@ -1,39 +1,39 @@
 :root {
   /* surfaces */
-  --bg: #0a0b10;
-  --bg-2: #0e1017;
-  --surface: #141721;
-  --surface-2: #1b1f2c;
-  --surface-3: #242939;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-2: rgba(255, 255, 255, 0.12);
+  --bg: #0b1014;
+  --bg-2: #0e151a;
+  --surface: #121a20;
+  --surface-2: #18222a;
+  --surface-3: #213039;
+  --line: rgba(243, 239, 233, 0.08);
+  --line-2: rgba(243, 239, 233, 0.14);
 
   /* text */
-  --text: #eef0f6;
-  --text-2: #a7adbf;
-  --text-3: #6c7387;
+  --text: #f3efe9;
+  --text-2: #a9adab;
+  --text-3: #6d7476;
 
   /* brand */
-  --accent: #ff3d57;
-  --accent-hover: #ff5a70;
-  --accent-soft: rgba(255, 61, 87, 0.14);
-  --violet: #8a5cff;
-  --violet-soft: rgba(138, 92, 255, 0.14);
-  --gold: #ffc94d;
+  --accent: #f2792b;
+  --accent-hover: #ff8b3f;
+  --accent-soft: rgba(242, 121, 43, 0.13);
+  --violet: #f2a65a;
+  --violet-soft: rgba(242, 166, 90, 0.12);
+  --gold: #f6b942;
   --green: #3ddc97;
 
   /* type */
-  --font-display: 'Bricolage Grotesque Variable', 'Manrope Variable', system-ui, sans-serif;
-  --font: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Outfit Variable', system-ui, sans-serif;
+  --font: 'Outfit Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* geometry */
-  --r-xs: 6px;
-  --r-sm: 8px;
-  --r: 12px;
-  --r-lg: 16px;
-  --r-xl: 22px;
+  --r-xs: 3px;
+  --r-sm: 4px;
+  --r: 6px;
+  --r-lg: 8px;
+  --r-xl: 10px;
   --gutter: clamp(16px, 4vw, 56px);
-  --nav-h: 68px;
+  --nav-h: 78px;
   --tab-h: 0px;
 
   /* motion */

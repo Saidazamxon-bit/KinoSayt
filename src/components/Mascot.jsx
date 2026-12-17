@@ -4,14 +4,14 @@
  * moods: happy | wave | sad | surprised | sleepy | love | thinking | wink | search
  */
 const SKIN = '#ffe4d6';
-const HAIR = '#2b2450';
-const HAIR_HI = '#4a3d86';
-const ACCENT = '#ff4d63';
+const HAIR = '#1c2836';
+const HAIR_HI = '#3a5068';
+const ACCENT = '#f2792b';
 
 function Eyes({ mood }) {
   if (mood === 'sleepy')
     return (
-      <g stroke="#2b2450" strokeWidth="2.6" strokeLinecap="round" fill="none">
+      <g stroke="#1c2836" strokeWidth="2.6" strokeLinecap="round" fill="none">
         <path d="M40 58q6 4 12 0" />
         <path d="M68 58q6 4 12 0" />
       </g>
@@ -26,7 +26,7 @@ function Eyes({ mood }) {
   const small = mood === 'surprised';
   const eye = (cx, wink) =>
     wink ? (
-      <path d={`M${cx - 6} 57q6 -5 12 0`} stroke="#2b2450" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+      <path d={`M${cx - 6} 57q6 -5 12 0`} stroke="#1c2836" strokeWidth="2.6" strokeLinecap="round" fill="none" />
     ) : (
       <g className="kiko__eye" style={{ transformOrigin: `${cx}px 56px` }}>
         <ellipse cx={cx} cy="56" rx="7" ry="8.6" fill="#1c1838" />
@@ -95,9 +95,9 @@ export default function Mascot({ mood = 'happy', size = 120, className = '', ani
     >
       <defs>
         <linearGradient id="kikoIris" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3a2b86" />
-          <stop offset=".6" stopColor="#8a5cff" />
-          <stop offset="1" stopColor="#c7a8ff" />
+          <stop offset="0" stopColor="#5a240c" />
+          <stop offset=".6" stopColor="#e2702a" />
+          <stop offset="1" stopColor="#ffd29c" />
         </linearGradient>
         <linearGradient id="kikoHood" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#262b40" />
@@ -170,7 +170,7 @@ export default function Mascot({ mood = 'happy', size = 120, className = '', ani
       </g>
 
       {mood === 'sleepy' && (
-        <g className="kiko__z" fill="#a8a2d8" fontFamily="inherit" fontWeight="700">
+        <g className="kiko__z" fill="#9fb3c4" fontFamily="inherit" fontWeight="700">
           <text x="94" y="30" fontSize="12">z</text>
           <text x="102" y="20" fontSize="9">z</text>
         </g>

@@ -1,6 +1,6 @@
 # Kinora — filmlar, seriallar va anime platformasi
 
-React (Vite) frontend + PHP REST API + MySQL. Katalog ma’lumotlari TMDB’dan server orqali olinadi (API kaliti brauzerga chiqmaydi).
+React (Vite) frontend (Outfit shrifti, to‘q sariq urg‘u rangi) + PHP REST API + MySQL. Katalog ma’lumotlari TMDB’dan server orqali olinadi (API kaliti brauzerga chiqmaydi).
 
 ## Tuzilma
 

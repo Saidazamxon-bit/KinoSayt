@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Mascot from '../components/Mascot';
 import Icon from '../components/Icon';
 import { LogoMark } from '../components/Logo';
@@ -62,7 +62,7 @@ export function About() {
           <p>«K» belgisining yelkalari «play» uchburchagini hosil qiladi, oltin yulduzcha esa sahna projektorini anglatadi. Qizil va binafsha — kinozal pardasi va kechki ekran nuri.</p>
         </div>
         <div className="about__swatches">
-          {['#ff3d57', '#8a5cff', '#ffc94d', '#141721', '#0a0b10'].map((c) => <span key={c} style={{ background: c }} title={c} />)}
+          {['#f2792b', '#f2a65a', '#ffc94d', '#141721', '#0a0b10'].map((c) => <span key={c} style={{ background: c }} title={c} />)}
         </div>
       </section>
       <p className="about__credit">Film ma’lumotlari va rasmlari <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a> tomonidan taqdim etiladi.</p>
@@ -74,7 +74,9 @@ export function Contact() {
   useDocumentTitle('Aloqa');
   const { user } = useAuth();
   const toast = useToast();
-  const [form, setForm] = useState({ name: user?.name || '', email: user?.email || '', topic: 'general', message: '' });
+  const [sp] = useSearchParams();
+  const plan = sp.get('plan');
+  const [form, setForm] = useState({ name: user?.name || '', email: user?.email || '', topic: sp.get('topic') || 'general', message: plan ? `Assalomu alaykum! «${plan === 'yearly' ? 'Premium Yillik' : 'Premium'}» tarifiga obuna bo‘lmoqchiman.` : '' });
   const [errors, setErrors] = useState({});
   const [state, setState] = useState('idle');
   const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); setErrors((x) => ({ ...x, [k]: undefined })); };
@@ -127,7 +129,7 @@ export function Contact() {
             <div className="field">
               <span className="field__label">Mavzu</span>
               <div className="seg-group">
-                {[['general', 'Umumiy'], ['bug', 'Xatolik'], ['content', 'Kontent'], ['partner', 'Hamkorlik']].map(([v, l]) => (
+                {[['general', 'Umumiy'], ['premium', 'Premium'], ['bug', 'Xatolik'], ['content', 'Kontent'], ['partner', 'Hamkorlik']].map(([v, l]) => (
                   <button type="button" key={v} className={`seg ${form.topic === v ? 'active' : ''}`} onClick={() => setForm((f) => ({ ...f, topic: v }))}>{l}</button>
                 ))}
               </div>

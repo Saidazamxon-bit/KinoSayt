@@ -7,11 +7,41 @@ import { useAuth } from '../store/AuthContext';
 
 const LINKS = [
   { to: '/', label: 'Bosh sahifa', end: true },
-  { to: '/browse/movie', label: 'Filmlar' },
   { to: '/browse/tv', label: 'Seriallar' },
+  { to: '/browse/movie', label: 'Filmlar' },
   { to: '/browse/anime', label: 'Anime' },
-  { to: '/watchlist', label: 'Mening ro‘yxatim' },
+  { to: '/schedule', label: 'Jadval' },
 ];
+const NAV_GENRES = [[28, 'Jangari'], [18, 'Drama'], [35, 'Komediya'], [878, 'Ilmiy-fantastik'], [27, 'Qo‘rqinchli'], [10749, 'Romantik'], [16, 'Animatsiya'], [53, 'Triller']];
+
+function GenresMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const { pathname, search } = useLocation();
+  useEffect(() => setOpen(false), [pathname, search]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  return (
+    <div className="gmenu" ref={ref} onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button className={`nav__link ${open ? 'is-open' : ''}`} onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        Janrlar <Icon name="chevronDown" size={14} />
+      </button>
+      {open && (
+        <div className="gmenu__panel">
+          {NAV_GENRES.map(([id, name], i) => (
+            <Link key={id} to={`/browse/movie?genre=${id}`}>
+              <small>{String(i + 1).padStart(2, '0')}</small> {name} <Icon name="arrowUpRight" size={14} />
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function UserMenu() {
   const { user, logout } = useAuth();
@@ -34,8 +64,8 @@ function UserMenu() {
 
   if (!user)
     return (
-      <Link to="/login" className="btn btn--sm btn--ghost nav__login">
-        <Icon name="user" size={16} /> Kirish
+      <Link to="/login" className="nav__icon" aria-label="Kirish" title="Kirish">
+        <Icon name="user" size={20} />
       </Link>
     );
   return (
@@ -57,6 +87,7 @@ function UserMenu() {
           <Link role="menuitem" to="/favorites"><Icon name="heart" size={18} /> Sevimlilar</Link>
           <Link role="menuitem" to="/watchlist"><Icon name="bookmark" size={18} /> Ko‘raman ro‘yxati</Link>
           <Link role="menuitem" to="/profile?tab=history"><Icon name="history" size={18} /> Ko‘rish tarixi</Link>
+          <Link role="menuitem" to="/premium"><Icon name="crown" size={18} /> Premium</Link>
           <Link role="menuitem" to="/profile?tab=settings"><Icon name="settings" size={18} /> Sozlamalar</Link>
           <hr />
           <button role="menuitem" onClick={async () => { await logout(); navigate('/'); }}>
@@ -104,12 +135,16 @@ export default function Navbar() {
               {l.label}
             </NavLink>
           ))}
+          <GenresMenu />
         </nav>
         <div className="nav__right">
           <Link to="/search" className="nav__search" aria-label="Qidiruv">
             <Icon name="search" size={18} />
-            <span>Film, aktyor yoki janr…</span>
-            <kbd>/</kbd>
+            <span>Nomi bo‘yicha qidirish</span>
+            <Icon name="arrowUpRight" size={14} />
+          </Link>
+          <Link to="/premium" className="nav__premium">
+            <Icon name="crown" size={16} /> Premium
           </Link>
           <Link to="/search" className="icon-btn nav__search-mobile" aria-label="Qidiruv">
             <Icon name="search" size={20} />

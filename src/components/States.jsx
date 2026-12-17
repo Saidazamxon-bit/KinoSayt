@@ -24,7 +24,7 @@ export function Loader({ label = 'Yuklanmoqda…', full }) {
           <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="4" />
           <circle cx="50" cy="50" r="44" fill="none" stroke="url(#reelG)" strokeWidth="4" strokeLinecap="round" strokeDasharray="70 210" />
           <defs>
-            <linearGradient id="reelG"><stop offset="0" stopColor="#ff3d57" /><stop offset="1" stopColor="#8a5cff" /></linearGradient>
+            <linearGradient id="reelG"><stop offset="0" stopColor="#f2792b" /><stop offset="1" stopColor="#f2a65a" /></linearGradient>
           </defs>
         </svg>
         <Mascot mood="happy" size={72} />

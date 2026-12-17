@@ -251,3 +251,44 @@ export async function discover(kind, filters = {}) {
 export function getVideoSources(type, id, season, episode) {
   return api('/video', { params: { type, id, season, episode } });
 }
+
+/**
+ * Release schedule for the next 7 days.
+ * Live: currently airing shows + their next_episode_to_air. Demo: a weekly rota.
+ * Returns [{ date: 'YYYY-MM-DD', items: [{ media, season, episode, name }] }]
+ */
+export async function getSchedule() {
+  const mode = await catalogMode();
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(today.getTime() + i * 864e5);
+    return { date: d.toISOString().slice(0, 10), weekday: d.getDay(), items: [] };
+  });
+
+  if (mode === 'demo') {
+    DEMO.filter((m) => m.type === 'tv').forEach((m, i) => {
+      const day = days[i % 7];
+      const s = m.seasons[m.seasons.length - 1];
+      day.items.push({ media: m, season: s.number, episode: Math.max(1, s.episodeCount - (i % 3)), name: '' });
+    });
+    return days;
+  }
+
+  const [airing, anime] = await Promise.all([
+    tmdb('/tv/on_the_air'),
+    tmdb('/discover/tv', { with_genres: 16, with_original_language: 'ja', sort_by: 'popularity.desc', 'air_date.gte': days[0].date, 'air_date.lte': days[6].date }),
+  ]);
+  const shows = [...(anime.results || []).slice(0, 12), ...(airing.results || []).slice(0, 16)];
+  const seen = new Set();
+  const details = await Promise.all(
+    shows.filter((s) => !seen.has(s.id) && seen.add(s.id)).map((s) => tmdb(`/tv/${s.id}`).catch(() => null)),
+  );
+  details.forEach((d) => {
+    const ep = d?.next_episode_to_air;
+    if (!ep?.air_date) return;
+    const day = days.find((x) => x.date === ep.air_date);
+    if (day) day.items.push({ media: normalize(d, 'tv'), season: ep.season_number, episode: ep.episode_number, name: ep.name });
+  });
+  return days;
+}
