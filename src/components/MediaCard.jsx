@@ -11,7 +11,7 @@ export function mediaPath(m) {
   return `/${m.type}/${m.id}`;
 }
 export function watchPath(m, season, episode) {
-  return m.type === 'tv' ? `/watch/tv/${m.id}/${season || 1}/${episode || 1}` : `/watch/movie/${m.id}`;
+  return m.type === 'tv' ? `/watch/tv/${m.id}/${season || m.currentSeason || 1}/${episode || 1}` : `/watch/movie/${m.id}`;
 }
 
 export function useListToggle() {
@@ -42,13 +42,13 @@ export default function MediaCard({ media, rank, size = 'md' }) {
     fn();
   };
 
-  const kind = media.type === 'tv' ? (media.anime ? 'Anime' : 'Serial') : media.anime ? 'Anime' : 'Film';
+  const kind = media.kindLabel || (media.type === 'tv' ? (media.anime ? 'Anime' : 'Serial') : media.anime ? 'Anime' : 'Film');
   return (
     <article className={`mcard mcard--${size} ${rank ? 'mcard--ranked' : ''}`}>
       <Link to={mediaPath(media)} className="mcard__link" aria-label={`${media.title}${media.year ? `, ${media.year}` : ''}`}>
         <div className="mcard__poster">
           <SmartImage path={media.poster} size="w342" srcSet={posterSet(media.poster)} sizes="(max-width: 600px) 40vw, 260px" alt="" title={media.title} />
-          <span className="mcard__tag">{kind}</span>
+          <span className="mcard__tag">{kind}{media.premium && <Icon name="crown" size={12} className="mcard__crown" aria-label="Premium" />}</span>
           {rank && <span className="mcard__rank" aria-hidden="true">{String(rank).padStart(2, '0')}</span>}
           <div className="mcard__overlay">
             <button className="mcard__play" onClick={stop(() => navigate(watchPath(media)))} aria-label={`${media.title} — ko‘rish`}>
@@ -72,7 +72,7 @@ export default function MediaCard({ media, rank, size = 'md' }) {
           </div>
           <div className="mcard__sub">
             {media.year && <span>{media.year}</span>}
-            <span>{media.type === 'tv' ? 'Serial' : 'Film'}</span>
+            <span>{media.kindLabel || (media.type === 'tv' ? 'Serial' : 'Film')}</span>
             {media.rating > 0 && <Rating value={media.rating} />}
           </div>
         </div>

@@ -11,8 +11,11 @@ import App from './App';
 import { AuthProvider } from './store/AuthContext';
 import { LibraryProvider } from './store/LibraryContext';
 import { ToastProvider } from './store/ToastContext';
+import { catalogMode } from './services/catalog';
 
-ReactDOM.createRoot(document.getElementById('root')).render(
+// Decide the catalogue source (site database / TMDB / offline demo) and load the
+// database genres before the first paint, so menus and filters never flash TMDB data.
+catalogMode().finally(() => ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
       <ToastProvider>
@@ -24,4 +27,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
       </ToastProvider>
     </BrowserRouter>
   </React.StrictMode>,
-);
+));

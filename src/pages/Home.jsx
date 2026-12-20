@@ -9,13 +9,13 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { getRecommendations, getSection } from '../services/catalog';
 import { useLibrary } from '../store/LibraryContext';
 import { useAuth } from '../store/AuthContext';
+import { DB_CATALOG, featuredGenres, genreLink } from '../data/genres';
 
 function Section({ k, ...props }) {
   const { data, loading, error, reload } = useAsync(() => getSection(k), [k]);
   return <Row items={data} loading={loading} error={error} onRetry={reload} {...props} />;
 }
 
-const GENRE_LIST = [[28, 'Jangari'], [18, 'Drama'], [35, 'Komediya'], [878, 'Fantastika'], [9648, 'Detektiv']];
 
 export default function Home() {
   useDocumentTitle('');
@@ -32,8 +32,8 @@ export default function Home() {
       <section className="strip">
         <div className="container strip__inner">
           <div>
-            <span className="kicker">Sizning kinozalingiz</span>
-            <h2 className="strip__title">Filmlar, seriallar va anime — bir joyda</h2>
+            <span className="kicker">{DB_CATALOG ? 'Sizning tomosha makoningiz' : 'Sizning kinozalingiz'}</span>
+            <h2 className="strip__title">{DB_CATALOG ? 'O‘zbek tilida anime va seriallar' : 'Filmlar, seriallar va anime — bir joyda'}</h2>
           </div>
           <Link to="/schedule" className="strip__link">
             <Icon name="calendar" size={22} />
@@ -53,12 +53,25 @@ export default function Home() {
             renderItem={(e) => <ContinueCard key={`${e.media.type}${e.media.id}`} entry={e} onRemove={lib.removeProgress} />}
           />
         )}
-        <Section k="latest" eyebrow="Katalog yangiliklari" title="Yangi qo‘shilganlar" link="/browse/movie?sort=new" />
-        <Row eyebrow="Haftaning tanlovi" title="Trenddagilar" items={trending.data?.slice(0, 10)} loading={trending.loading} error={trending.error} onRetry={trending.reload} ranked link="/browse/movie?sort=trending" />
-        <Section k="tv" eyebrow="Tomosha uchun tanlov" title="Mashhur seriallar" link="/browse/tv" />
-        <Section k="anime" eyebrow="Yaponiya animatsiyasi" title="Anime" link="/browse/anime" />
-        <Section k="popularMovies" eyebrow="Ko‘pchilik ko‘rmoqda" title="Mashhur filmlar" link="/browse/movie" />
-        <Section k="topRated" eyebrow="Tanqidchilar tanlovi" title="Eng yuqori reytingli" link="/browse/movie?sort=rating" ranked />
+        {DB_CATALOG ? (
+          <>
+            <Section k="updated" eyebrow="Yangi qismlar" title="So‘nggi yangilanganlar" link="/browse/anime?sort=trending" />
+            <Section k="latest" eyebrow="Katalog yangiliklari" title="So‘nggi qo‘shilganlar" link="/browse/anime?sort=new" />
+            <Section k="tv" eyebrow="Tomosha uchun tanlov" title="Mashhur seriallar" link="/browse/tv" ranked />
+            <Section k="ongoing" eyebrow="Har hafta yangi qism" title="Davom etayotganlar" link="/browse/anime?status=ongoing" />
+            <Section k="popularMovies" eyebrow="Bir kechalik hikoya" title="Filmlar" link="/browse/movie" />
+            <Section k="topRated" eyebrow="Tomoshabinlar bahosi" title="Eng yuqori reytingli" link="/browse/anime?sort=rating" />
+          </>
+        ) : (
+          <>
+            <Section k="latest" eyebrow="Katalog yangiliklari" title="Yangi qo‘shilganlar" link="/browse/movie?sort=new" />
+            <Row eyebrow="Haftaning tanlovi" title="Trenddagilar" items={trending.data?.slice(0, 10)} loading={trending.loading} error={trending.error} onRetry={trending.reload} ranked link="/browse/movie?sort=trending" />
+            <Section k="tv" eyebrow="Tomosha uchun tanlov" title="Mashhur seriallar" link="/browse/tv" />
+            <Section k="anime" eyebrow="Yaponiya animatsiyasi" title="Anime" link="/browse/anime" />
+            <Section k="popularMovies" eyebrow="Ko‘pchilik ko‘rmoqda" title="Mashhur filmlar" link="/browse/movie" />
+            <Section k="topRated" eyebrow="Tanqidchilar tanlovi" title="Eng yuqori reytingli" link="/browse/movie?sort=rating" ranked />
+          </>
+        )}
         <Row
           eyebrow={seed ? `«${seed.title}» asosida` : 'Shaxsiy tanlov'}
           title={user ? `${user.name.split(' ')[0]}, siz uchun tavsiyalar` : 'Siz uchun tavsiyalar'}
@@ -75,9 +88,9 @@ export default function Home() {
             <Mascot mood="thinking" size={110} className="genres-block__kiko" />
           </div>
           <ol className="genres-block__list">
-            {GENRE_LIST.map(([id, name], i) => (
+            {featuredGenres(5).map(([id, name], i) => (
               <li key={id}>
-                <Link to={`/browse/movie?genre=${id}`}>
+                <Link to={genreLink(id)}>
                   <small>{String(i + 1).padStart(2, '0')}</small>
                   <span>{name}</span>
                   <Icon name="arrowRight" size={20} />
@@ -87,7 +100,7 @@ export default function Home() {
           </ol>
         </section>
 
-        <Section k="topTv" eyebrow="Vaqt sinovidan o‘tgan" title="Eng yaxshi seriallar" link="/browse/tv?sort=rating" />
+        {!DB_CATALOG && <Section k="topTv" eyebrow="Vaqt sinovidan o‘tgan" title="Eng yaxshi seriallar" link="/browse/tv?sort=rating" />}
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 # Kinora — filmlar, seriallar va anime platformasi
 
-React (Vite) frontend (Outfit shrifti, to‘q sariq urg‘u rangi) + PHP REST API + MySQL. Katalog ma’lumotlari TMDB’dan server orqali olinadi (API kaliti brauzerga chiqmaydi).
+React (Vite) frontend (Outfit shrifti, to‘q sariq urg‘u rangi) + PHP REST API + MySQL 8. Katalog, qismlar, video manbalari va hisoblar `c4304_mediayuifilm` bazasidan olinadi.
 
 ## Tuzilma
 
@@ -8,29 +8,51 @@ React (Vite) frontend (Outfit shrifti, to‘q sariq urg‘u rangi) + PHP REST AP
 src/                 React ilova
   components/        Navbar, TabBar, Hero, Row, MediaCard, VideoPlayer, Mascot (Kiko), Icon, Logo…
   pages/             Home, Details, Watch, Browse, Search, Profile, Library, Auth, Static (About/Contact/404)
-  services/          http.js (API klient), catalog.js (TMDB + demo fallback), images.js
+  services/          http.js (API klient), catalog.js (baza → TMDB → demo), images.js
   store/             AuthContext, LibraryContext (sevimlilar, ro‘yxat, progress), ToastContext
   styles/            tokens.css (dizayn tizimi), base, components, pages, player
   data/              janrlar, mamlakatlar, oflayn demo katalog
 api/                 PHP REST API (index.php router + lib/)
-database/schema.sql  MySQL sxemasi
+database/            yani-baza.sql (sxema), yani-baza-qoshimcha.sql (qo‘shimchalar), sinov-malumotlar.sql
 ```
+
+## Ma'lumotlar bazasi
+
+Sayt `c4304_mediayuifilm` bazasidagi (YuiFilm sxemasi) jadvallardan ishlaydi:
+
+| Jadval | Saytda |
+|---|---|
+| `anime` | katalog, bosh sahifa qatorlari, batafsil sahifa (har bir fasl alohida yozuv, `franchise_key` + `season_number` bilan bog‘lanadi) |
+| `episodes` | qismlar ro‘yxati, jadval (`published_at` kelajakda = rejalashtirilgan) |
+| `video_sources` | pleyer manbalari (`direct` / `r2` / `s3` — mp4 yoki m3u8, `embed` — iframe, `telegram` Bot API havolasi server orqali uzatiladi) |
+| `genres`, `anime_genres`, `studios`, `characters` | filtrlar, janrlar, studiya, qahramonlar |
+| `users`, `user_sessions`, `login_attempts` | ro‘yxatdan o‘tish, kirish, 5 xato urinishdan keyin 15 daqiqa blok |
+| `watchlists`, `watch_history` | sevimlilar (`favorite`), ko‘raman (`plan_to_watch`), davom ettirish |
+
+`database/` papkasi:
+
+1. `yani-baza.sql` — asosiy sxema (DIQQAT: jadvallarni o‘chirib qayta yaratadi, faqat bo‘sh bazaga).
+2. `yani-baza-qoshimcha.sql` — sayt uchun yetishmagan qismlar. **Mavjud bazaga ham xavfsiz**, hech narsa o‘chirmaydi, qayta ishga tushirsa bo‘ladi:
+   - `users`: `avatar_key`, `bio`, `country`, `language` (profil sahifasi)
+   - `anime`: `trailer_url`, `is_premium`, `is_featured` (bosh sahifa slayderi)
+   - `episodes`: `description`, `thumbnail`, `is_premium`
+   - yangi jadvallar: `video_subtitles` (WebVTT), `contact_messages` (aloqa formasi), `subscriptions` (Premium)
+   - `genres` ga o‘zbekcha nomlar, `trg_anime_bu` triggeri yangi ustunlarni ham hisobga oladi
+3. `sinov-malumotlar.sql` — faqat lokal sinov uchun 5 ta soxta anime. Haqiqiy bazaga import qilmang.
+
+> Eslatma: `episodes` triggerlari `anime` jadvalini yangilaydi, shuning uchun `INSERT INTO episodes ... SELECT ... FROM anime` MySQL 1442 xatosini beradi. ID'larni oldin o‘zgaruvchi yoki vaqtinchalik jadvalga oling.
 
 ## Ishga tushirish
 
 ```bash
 npm install
-cp .env.example .env        # TMDB_READ_TOKEN va DB sozlamalarini kiriting
-mysql -u root -p < database/schema.sql
+cp .env.example .env        # DB_* va MEDIA_BASE_URL ni kiriting
+mysql -u USER -p c4304_mediayuifilm < database/yani-baza-qoshimcha.sql
 npm run api                 # PHP API: http://127.0.0.1:8000
 npm run dev                 # Frontend: http://localhost:5173 (/api avtomatik proksi)
 ```
 
-Lokal sinov uchun MySQL o‘rniga `DB_DRIVER=sqlite` qo‘yish mumkin — jadval avtomatik yaratiladi.
-
-**Rejimlar:**
-- TMDB kaliti bo‘lsa — jonli katalog (trend, mashhur, anime, qidiruv, aktyorlar, treylerlar).
-- Kalit/server bo‘lmasa — ichki demo katalog bilan ishlaydi, autentifikatsiya brauzerda (localStorage) saqlanadi.
+`/api/health` javobida `catalog: true` bo‘lsa, sayt ma’lumotlarni bazadan oladi. API ishlamasa — ichki demo katalog ko‘rsatiladi.
 
 ## Production
 
@@ -39,31 +61,21 @@ npm run build
 ```
 `dist/` ichidagi fayllarni va `api/` papkasini (hamda `.env`ni) bitta domenga joylang. Apache uchun `api/.htaccess` tayyor; SPA uchun barcha boshqa yo‘llarni `index.html`ga yo‘naltiring.
 
-## Video manbalari
-
-Pleyer haqiqiy oqim URL’larini o‘ylab topmaydi. Litsenziyalangan manbalarni ulash:
-
-- `video_sources` jadvali: `media_type`, `media_id` (TMDB id), `season`, `episode` (film uchun 0), `quality` (`1080p`, `720p`, `auto`), `url`, `mime` (`video/mp4` yoki `application/x-mpegURL`).
-- `video_subtitles` jadvali: WebVTT subtitrlar.
-- yoki `.env` dagi `VIDEO_SOURCE_TEMPLATE`, masalan `https://cdn.example.com/{type}/{id}/{season}/{episode}/master.m3u8`.
-
-HLS (`.m3u8`) hls.js orqali ishlaydi va sifat darajalari avtomatik menyuga chiqadi. MP4 uchun har bir sifat alohida qator.
-
-Pleyer: play/pauza, ±10 s, ovoz, to‘liq ekran, progress va buferlash, subtitr, sifat, tezlik, keyingi qism (avtomatik hisoblagich), qismlar paneli, davom ettirish. Klaviatura: Space/K, ←/→, ↑/↓, M, F, C, N. Mobil: ikki marta bosib o‘tkazish.
-
 ## API
 
 | Metod | Yo‘l | Tavsif |
 |---|---|---|
-| GET | `/api/health` | server, DB va TMDB holati |
-| GET | `/api/tmdb?path=/movie/popular` | TMDB proksi (oq ro‘yxat + kesh) |
-| GET | `/api/video?type=tv&id=1396&season=1&episode=1` | video manbalari |
-| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | autentifikatsiya (Bearer token) |
+| GET | `/api/health` | server, baza, katalog holati |
+| GET | `/api/catalog/section?key=featured\|updated\|latest\|tv\|ongoing\|popularMovies\|topRated` | bosh sahifa qatorlari |
+| GET | `/api/catalog/discover?kind=anime\|tv\|movie&genre=&year=&type=&audio=&status=&sort=&page=` | katalog va filtrlar |
+| GET | `/api/catalog/title?id=` | anime (id yoki slug; eski slug `slug_redirects` orqali) |
+| GET | `/api/catalog/episodes?id=&season=` | faslning e’lon qilingan qismlari |
+| GET | `/api/catalog/search?q=` | nom, sinonim, janr, qahramon bo‘yicha qidiruv |
+| GET | `/api/catalog/schedule` | 7 kunlik chiqish jadvali |
+| GET | `/api/video?type=tv&id=&season=&episode=` | qism manbalari va subtitrlar (premium tekshiruvi bilan) |
+| POST | `/api/auth/register`, `/api/auth/login`, `/api/auth/logout` | hisob (Bearer token) |
 | GET | `/api/auth/me` | joriy foydalanuvchi |
-| PUT | `/api/user/profile`, `/api/user/password` | profil sozlamalari |
-| GET | `/api/library` | sevimlilar, ro‘yxat, progress |
-| POST/DELETE | `/api/library/list` | sevimli / ko‘raman |
-| POST/DELETE | `/api/library/progress` | davom ettirish / tarix |
+| PUT | `/api/user/profile`, `/api/user/password` | profil |
+| GET | `/api/library` | sevimlilar, ro‘yxat, ko‘rish tarixi |
+| POST/DELETE | `/api/library/list`, `/api/library/progress` | ro‘yxat / davom ettirish |
 | POST | `/api/contact` | aloqa formasi |
-
-Ushbu mahsulot TMDB API’dan foydalanadi, lekin TMDB tomonidan tasdiqlanmagan.

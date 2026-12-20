@@ -8,7 +8,8 @@ import { EmptyState, ErrorState } from '../components/States';
 import useAsync from '../hooks/useAsync';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { getSchedule } from '../services/catalog';
-import { genreName } from '../data/genres';
+import { DB_CATALOG, genreName } from '../data/genres';
+import { mediaPath } from '../components/MediaCard';
 
 const WEEKDAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
 const SHORT = ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'];
@@ -24,7 +25,7 @@ export default function Schedule() {
       <header className="pagehero">
         <span className="kicker">Chiqish jadvali</span>
         <h1>Yangi qismlar qachon chiqadi?</h1>
-        <p>Keyingi 7 kun ichida efirga chiqadigan serial va anime qismlari.</p>
+        <p>{DB_CATALOG ? 'Keyingi 7 kun ichida saytga qo‘shiladigan qismlar.' : 'Keyingi 7 kun ichida efirga chiqadigan serial va anime qismlari.'}</p>
       </header>
 
       <div className="days" role="tablist">
@@ -48,12 +49,12 @@ export default function Schedule() {
           <h2 className="schedule__day">{WEEKDAYS[day.weekday]} <span>{day.items.length} ta qism</span></h2>
           <ol className="slist">
             {day.items.map((it, i) => (
-              <li key={it.media.id}>
-                <Link to={`/tv/${it.media.id}`} className="sitem">
+              <li key={`${it.media.id}-${it.episode}`}>
+                <Link to={it.released ? `/watch/${it.media.type}/${it.media.id}${it.media.type === 'tv' ? `/${it.season}/${it.episode}` : ''}` : mediaPath(it.media)} className="sitem">
                   <span className="sitem__num">{String(i + 1).padStart(2, '0')}</span>
                   <span className="sitem__img"><SmartImage path={it.media.backdrop || it.media.poster} size="w300" kind="backdrop" alt="" title={it.media.title} /></span>
                   <span className="sitem__body">
-                    <small>{it.media.anime ? 'Anime' : 'Serial'} · {it.season}-fasl</small>
+                    <small>{it.media.kindLabel || (it.media.anime ? 'Anime' : 'Serial')} · {it.season}-fasl{it.time ? ` · ${it.time}` : ''}{it.released ? ' · chiqdi' : ''}</small>
                     <strong>{it.media.title}</strong>
                     <span className="sitem__meta">
                       {it.episode}-qism{it.name && !/^Episode \d+$/.test(it.name) ? ` · ${it.name}` : ''}

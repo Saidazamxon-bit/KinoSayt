@@ -7,6 +7,7 @@ import { Loader } from './components/States';
 import Home from './pages/Home';
 import { useAuth } from './store/AuthContext';
 import ErrorBoundary from './components/ErrorBoundary';
+import { DB_CATALOG } from './data/genres';
 
 const Details = lazy(() => import('./pages/Details'));
 const Watch = lazy(() => import('./pages/Watch'));
@@ -31,7 +32,8 @@ function ScrollToTop() {
 
 function TvWatchRedirect() {
   const { id } = useParams();
-  return <Navigate to={`/watch/tv/${id}/1/1`} replace />;
+  // Watch opens the season's first episode when 1 does not exist
+  return <Navigate to={`/watch/tv/${id}/0/1`} replace />;
 }
 
 function GuestOnly({ children }) {
@@ -59,7 +61,7 @@ export default function App() {
             <Route path="/watch/movie/:id" element={<Watch type="movie" />} />
             <Route path="/watch/tv/:id" element={<TvWatchRedirect />} />
             <Route path="/watch/tv/:id/:season/:episode" element={<Watch type="tv" />} />
-            <Route path="/browse" element={<Navigate to="/browse/movie" replace />} />
+            <Route path="/browse" element={<Navigate to={DB_CATALOG ? '/browse/anime' : '/browse/movie'} replace />} />
             <Route path="/browse/:kind" element={<Browse />} />
             <Route path="/search" element={<Search />} />
             <Route path="/profile" element={<Profile />} />

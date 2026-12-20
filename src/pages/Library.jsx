@@ -6,6 +6,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { useLibrary } from '../store/LibraryContext';
 import { useAuth } from '../store/AuthContext';
 import { Link } from 'react-router-dom';
+import { DB_CATALOG } from '../data/genres';
 
 const CONF = {
   favorites: { title: 'Sevimlilar', icon: 'heart', mood: 'love', empty: 'Sevimlilar hali bo‘sh', text: 'Yoqqan filmlaringizdagi ♥ tugmasini bosing — ular shu yerda saqlanadi.' },
@@ -26,7 +27,7 @@ export function LibraryGrid({ list }) {
     return r;
   }, [lib, list, sort, type]);
 
-  if (!lib[list].length) return <EmptyState mood={c.mood} title={c.empty} text={c.text} action="Katalogni ko‘rish" actionTo="/browse/movie" />;
+  if (!lib[list].length) return <EmptyState mood={c.mood} title={c.empty} text={c.text} action="Katalogni ko‘rish" actionTo={DB_CATALOG ? '/browse/anime' : '/browse/movie'} />;
   return (
     <>
       <div className="libbar">

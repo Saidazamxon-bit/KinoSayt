@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import VideoPlayer from '../components/VideoPlayer';
 import Icon from '../components/Icon';
@@ -14,6 +14,8 @@ import { getDetails, getSeason, getVideoSources } from '../services/catalog';
 import { img } from '../services/images';
 import { useLibrary } from '../store/LibraryContext';
 import { fmtRuntime } from './Details';
+import { DB_CATALOG } from '../data/genres';
+import { useAuth } from '../store/AuthContext';
 
 function EpisodeList({ show, season, episode, episodes, onSeason, compact }) {
   return (
@@ -22,7 +24,7 @@ function EpisodeList({ show, season, episode, episodes, onSeason, compact }) {
         <span className="sr-only">Mavsum</span>
         <select value={season} onChange={(e) => onSeason(Number(e.target.value))}>
           {show.seasons.map((s) => (
-            <option key={s.number} value={s.number}>{s.number}-mavsum</option>
+            <option key={s.number} value={s.number}>{s.number}-{DB_CATALOG ? 'fasl' : 'mavsum'}{DB_CATALOG && show.seasons.length > 1 ? ` · ${s.name}` : ''}</option>
           ))}
         </select>
         <Icon name="chevronDown" size={16} />
@@ -54,7 +56,8 @@ export default function Watch({ type }) {
   const params = useParams();
   const id = Number(params.id);
   const season = Number(params.season || 0);
-  const episode = Number(params.episode || 0);
+  const episode = Number(params.episode || 0); // may be fractional in the database (12.5 = recap)
+  const { user } = useAuth();
   const navigate = useNavigate();
   const lib = useLibrary();
   const toggle = useListToggle();
@@ -65,18 +68,35 @@ export default function Watch({ type }) {
   const shownSeason = listSeason ?? season;
   const eps = useAsync(() => (type === 'tv' ? getSeason(id, shownSeason) : Promise.resolve([])), [type, id, shownSeason]);
   const currentEps = useAsync(() => (type === 'tv' ? getSeason(id, season) : Promise.resolve([])), [type, id, season]);
-  const video = useAsync(() => getVideoSources(type, id, season, episode).catch(() => ({ configured: false, sources: [], subtitles: [] })), [type, id, season, episode]);
+  const video = useAsync(() => getVideoSources(type, id, season, episode).catch(() => ({ configured: false, sources: [], subtitles: [] })), [type, id, season, episode, user?.id]);
 
   const m = details.data;
   const ep = currentEps.data?.find((e) => e.number === episode);
   useDocumentTitle(m ? (type === 'tv' ? `${m.title} · ${season}×${episode}` : m.title) : 'Ko‘rish');
 
+  const unit = DB_CATALOG ? 'fasl' : 'mavsum';
   const next = useMemo(() => {
     if (!m || type !== 'tv' || !currentEps.data) return null;
-    if (episode < currentEps.data.length) return { season, episode: episode + 1, label: `${season}-mavsum, ${episode + 1}-qism` };
-    const ns = m.seasons.find((s) => s.number === season + 1);
-    return ns ? { season: ns.number, episode: 1, label: `${ns.number}-mavsum, 1-qism` } : null;
-  }, [m, type, currentEps.data, season, episode]);
+    const list = currentEps.data;
+    const i = list.findIndex((e) => e.number === episode);
+    if (i >= 0 && i < list.length - 1) return { season, episode: list[i + 1].number, label: `${season}-${unit}, ${list[i + 1].number}-qism` };
+    const ns = m.seasons.find((s) => s.number > season && s.episodeCount > 0);
+    return ns ? { season: ns.number, episode: 1, label: `${ns.number}-${unit}, 1-qism` } : null;
+  }, [m, type, currentEps.data, season, episode, unit]);
+
+  // /watch/tv/:id/0/:episode = "this title's own season" (franchise seasons are separate titles)
+  useEffect(() => {
+    if (type === 'tv' && season === 0 && m) navigate(`/watch/tv/${id}/${m.currentSeason || m.seasons[0]?.number || 1}/${episode || 1}`, { replace: true });
+  }, [type, season, m, id, episode, navigate]);
+
+  // the requested episode does not exist (e.g. a season that starts at 0): open its first episode
+  useEffect(() => {
+    if (season === 0) return;
+    const list = currentEps.data;
+    if (type === 'tv' && list?.length && !list.some((e) => e.number === episode)) {
+      navigate(`/watch/tv/${id}/${season}/${list[0].number}`, { replace: true });
+    }
+  }, [type, currentEps.data, episode, id, season, navigate]);
 
   const goNext = useCallback(() => {
     if (next) navigate(`/watch/tv/${id}/${next.season}/${next.episode}`, { replace: true });
@@ -94,7 +114,7 @@ export default function Watch({ type }) {
   if (details.loading || !m) return <div className="watch"><Loader full label="Pleyer tayyorlanmoqda…" /></div>;
 
   const v = video.data || { sources: [], subtitles: [] };
-  const subtitle = type === 'tv' ? `${season}-mavsum · ${episode}-qism${ep?.name && !/^\d+-qism$/.test(ep.name) ? ` · ${ep.name}` : ''}` : [m.year, fmtRuntime(m.runtime)].filter(Boolean).join(' · ');
+  const subtitle = type === 'tv' ? `${season}-${unit} · ${episode}-qism${ep?.name && !/^\d+-qism$/.test(ep.name) ? ` · ${ep.name}` : ''}` : [m.year, fmtRuntime(m.runtime)].filter(Boolean).join(' · ');
   const inList = lib.has('watchlist', m);
   const fav = lib.has('favorites', m);
 
@@ -103,10 +123,26 @@ export default function Watch({ type }) {
       <div className="watch__stage">
         {video.loading ? (
           <div className="player player--loading"><Loader label="Manba tekshirilmoqda…" /></div>
+        ) : v.locked === 'premium' ? (
+          <div className="player player--locked">
+            <div className="player__locked">
+              <Icon name="crown" size={34} />
+              <h2>Bu {type === 'tv' ? 'qism' : 'film'} Premium obunachilar uchun</h2>
+              <p>{user ? 'Premium obunani faollashtiring va reklamasiz, yuqori sifatda tomosha qiling.' : 'Hisobingizga kiring yoki Premium obunani faollashtiring.'}</p>
+              <div className="player__empty-actions">
+                <Link to="/premium" className="btn btn--primary"><Icon name="crown" size={16} /> Premium</Link>
+                {!user && <Link to="/login" state={{ from: window.location.pathname }} className="btn btn--glass">Kirish</Link>}
+              </div>
+            </div>
+          </div>
+        ) : v.sources[0]?.embed ? (
+          <div className="player player--embed">
+            <iframe src={v.sources[0].src} title={m.title} allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen referrerPolicy="no-referrer" />
+          </div>
         ) : (
           <VideoPlayer
             key={`${season}-${episode}`}
-            sources={v.sources}
+            sources={v.sources.filter((s) => !s.embed)}
             subtitles={v.subtitles}
             poster={img(m.backdrop, 'w1280')}
             title={m.title}
@@ -133,7 +169,7 @@ export default function Watch({ type }) {
 
       <div className="watch__body container">
         <div className="watch__info">
-          <Link to={mediaPath(m)} className="watch__back"><Icon name="chevronLeft" size={16} /> Film sahifasi</Link>
+          <Link to={mediaPath(m)} className="watch__back"><Icon name="chevronLeft" size={16} /> {type === 'tv' ? 'Serial sahifasi' : 'Film sahifasi'}</Link>
           <h1>{m.title}</h1>
           <div className="watch__meta">
             <Rating value={m.rating} />

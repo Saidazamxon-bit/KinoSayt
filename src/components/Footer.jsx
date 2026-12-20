@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import Logo from './Logo';
 import Icon from './Icon';
 import Mascot from './Mascot';
+import { DB_CATALOG } from '../data/genres';
 
 export default function Footer() {
   const { pathname } = useLocation();
@@ -38,7 +39,7 @@ export default function Footer() {
       </div>
       <div className="container footer__base">
         <span>© {new Date().getFullYear()} Kinora</span>
-        <span className="footer__tmdb">Ma’lumotlar TMDB API orqali; TMDB tomonidan tasdiqlanmagan.</span>
+        <span className="footer__tmdb">{DB_CATALOG ? 'O‘zbek tilida tomosha qiling.' : 'Ma’lumotlar TMDB API orqali; TMDB tomonidan tasdiqlanmagan.'}</span>
         <span className="footer__legal"><Link to="/about">Biz haqimizda</Link><Link to="/contact">Aloqa</Link></span>
       </div>
     </footer>

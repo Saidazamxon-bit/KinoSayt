@@ -8,6 +8,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle';
 import { api } from '../services/http';
 import { useToast } from '../store/ToastContext';
 import { useAuth } from '../store/AuthContext';
+import { DB_CATALOG } from '../data/genres';
 
 export function NotFound() {
   useDocumentTitle('Sahifa topilmadi');
@@ -65,7 +66,7 @@ export function About() {
           {['#f2792b', '#f2a65a', '#ffc94d', '#141721', '#0a0b10'].map((c) => <span key={c} style={{ background: c }} title={c} />)}
         </div>
       </section>
-      <p className="about__credit">Film ma’lumotlari va rasmlari <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a> tomonidan taqdim etiladi.</p>
+      {!DB_CATALOG && <p className="about__credit">Film ma’lumotlari va rasmlari <a href="https://www.themoviedb.org/" target="_blank" rel="noreferrer">TMDB</a> tomonidan taqdim etiladi.</p>}
     </div>
   );
 }

@@ -8,11 +8,11 @@ import useDebounce from '../hooks/useDebounce';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { search } from '../services/catalog';
 import { img } from '../services/images';
-import { GENRES } from '../data/genres';
+import { DB_CATALOG, featuredGenres, genreLink } from '../data/genres';
 
 const RECENT = 'kinora:recentSearches';
 const SUGGEST = ['Nolan', 'Anime', 'Komediya', 'Breaking Bad', 'Miyazaki', 'Triller'];
-const GENRE_TILES = [[28, '#f2792b'], [16, '#f2a65a'], [35, '#ffc94d'], [27, '#3a4060'], [878, '#2fb4ff'], [10749, '#ff7aa8'], [18, '#3ddc97'], [53, '#ff8a3d']];
+const TILE_COLORS = ['#f2792b', '#f2a65a', '#ffc94d', '#3a4060', '#2fb4ff', '#ff7aa8', '#3ddc97', '#ff8a3d'];
 
 export default function Search() {
   const [sp, setSp] = useSearchParams();
@@ -56,7 +56,7 @@ export default function Search() {
             type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Film, serial, aktyor yoki janr nomini yozing…"
+            placeholder={DB_CATALOG ? 'Anime, serial, qahramon yoki janr nomini yozing…' : 'Film, serial, aktyor yoki janr nomini yozing…'}
             aria-label="Qidiruv"
             autoComplete="off"
             enterKeyHint="search"
@@ -85,15 +85,15 @@ export default function Search() {
             <section>
               <h2 className="section-title">Mashhur so‘rovlar</h2>
               <div className="chips">
-                {SUGGEST.map((s) => <button key={s} className="chip" onClick={() => setQ(s)}>{s}</button>)}
+                {(DB_CATALOG ? featuredGenres(6).map(([, n]) => n) : SUGGEST).map((s) => <button key={s} className="chip" onClick={() => setQ(s)}>{s}</button>)}
               </div>
             </section>
             <section>
               <h2 className="section-title">Janrlar bo‘yicha</h2>
               <div className="genre-tiles">
-                {GENRE_TILES.map(([g, c]) => (
-                  <Link key={g} to={`/browse/movie?genre=${g}`} className="genre-tile" style={{ '--c': c }}>
-                    <span>{GENRES[g]}</span>
+                {featuredGenres(8).map(([g, name], i) => (
+                  <Link key={g} to={genreLink(g)} className="genre-tile" style={{ '--c': TILE_COLORS[i % TILE_COLORS.length] }}>
+                    <span>{name}</span>
                   </Link>
                 ))}
               </div>
@@ -107,7 +107,7 @@ export default function Search() {
           <div className="search__results">
             {data?.people?.length > 0 && (
               <section className="people">
-                <h2 className="section-title">Aktyorlar va ijodkorlar</h2>
+                <h2 className="section-title">{DB_CATALOG ? 'Qahramonlar' : 'Aktyorlar va ijodkorlar'}</h2>
                 <div className="people__list">
                   {data.people.map((p) => (
                     <button key={p.id} className="person" onClick={() => setQ(p.name)}>

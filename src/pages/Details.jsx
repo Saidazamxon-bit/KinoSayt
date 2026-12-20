@@ -12,7 +12,7 @@ import useAsync from '../hooks/useAsync';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { getDetails, getSeason } from '../services/catalog';
 import { backdropSet, img, posterSet } from '../services/images';
-import { countryName } from '../data/genres';
+import { countryName, DB_CATALOG } from '../data/genres';
 import { useLibrary } from '../store/LibraryContext';
 import { useToast } from '../store/ToastContext';
 
@@ -27,20 +27,20 @@ export const fmtRuntime = (min) => (min ? (min >= 60 ? `${Math.floor(min / 60)} 
 function Episodes({ show }) {
   const lib = useLibrary();
   const progress = lib.getProgress(show);
-  const [season, setSeason] = useState(progress?.season || show.seasons[0]?.number || 1);
+  const [season, setSeason] = useState(progress?.season || show.currentSeason || show.seasons[0]?.number || 1);
   const { data, loading, error, reload } = useAsync(() => getSeason(show.id, season), [show.id, season]);
   const navigate = useNavigate();
 
   return (
     <section className="details__section container" id="episodes">
       <div className="section-head">
-        <h2>Mavsumlar va qismlar</h2>
+        <h2>{DB_CATALOG ? 'Fasllar va qismlar' : 'Mavsumlar va qismlar'}</h2>
         <label className="select">
           <span className="sr-only">Mavsum</span>
           <select value={season} onChange={(e) => setSeason(Number(e.target.value))}>
             {show.seasons.map((s) => (
               <option key={s.number} value={s.number}>
-                {s.number}-mavsum · {s.episodeCount} qism
+                {DB_CATALOG && show.seasons.length > 1 ? `${s.number}-fasl · ${s.name}` : `${s.number}-mavsum`} · {s.episodeCount} qism
               </option>
             ))}
           </select>
@@ -130,7 +130,17 @@ export default function Details({ type }) {
     } catch { /* user cancelled */ }
   };
 
-  const facts = [
+  const facts = DB_CATALOG ? [
+    ['Original nomi', m.originalTitle || m.title],
+    ['Turi', m.kindLabel || (type === 'tv' ? 'Serial' : 'Film')],
+    ['Yil', m.year || '—'],
+    ['Holati', m.statusLabel || '—'],
+    ['Ovoz', m.audioLabel || '—'],
+    [type === 'tv' ? 'Qism davomiyligi' : 'Davomiyligi', fmtRuntime(m.runtime)],
+    ['Janr', m.genres.map((g) => g.name).join(', ') || '—'],
+    ['Studiya', m.director || '—'],
+    ...(type === 'tv' ? [['Fasllar', `${m.seasons.length} fasl · ${m.seasons.reduce((a, s) => a + s.episodeCount, 0)} qism`]] : []),
+  ] : [
     ['Original nomi', m.originalTitle || m.title],
     [type === 'tv' ? 'Premyera' : 'Chiqarilgan sana', fmtDate(m.date)],
     [type === 'tv' ? 'Qism davomiyligi' : 'Davomiyligi', fmtRuntime(m.runtime)],
@@ -153,15 +163,18 @@ export default function Details({ type }) {
         </div>
         <div className="details__info">
           <div className="details__eyebrow">
-            <span className="badge badge--accent">{type === 'tv' ? (m.anime ? 'Anime serial' : 'Serial') : m.anime ? 'Anime film' : 'Film'}</span>
-            {m.status && <span className="badge">{{ Released: 'Chiqarilgan', Ended: 'Yakunlangan', 'Returning Series': 'Davom etmoqda', 'In Production': 'Ishlab chiqarilmoqda' }[m.status] || m.status}</span>}
+            <span className="badge badge--accent">{m.kindLabel || (type === 'tv' ? (m.anime ? 'Anime serial' : 'Serial') : m.anime ? 'Anime film' : 'Film')}</span>
+            {m.premium && <span className="badge badge--accent"><Icon name="crown" size={13} /> Premium</span>}
+            {m.statusLabel && <span className="badge">{m.statusLabel}</span>}
+            {!m.statusLabel && m.status && <span className="badge">{{ Released: 'Chiqarilgan', Ended: 'Yakunlangan', 'Returning Series': 'Davom etmoqda', 'In Production': 'Ishlab chiqarilmoqda' }[m.status] || m.status}</span>}
           </div>
           <h1 className="details__title">{m.title}</h1>
           {m.originalTitle && m.originalTitle !== m.title && <p className="details__original">{m.originalTitle}</p>}
           <div className="details__meta">
             <span className="details__score">
               <Rating value={m.rating} size="lg" />
-              <small>{m.votes.toLocaleString('uz-UZ')} ovoz</small>
+              {m.votes > 0 && <small>{m.votes.toLocaleString('uz-UZ')} ovoz</small>}
+              {DB_CATALOG && m.views > 0 && <small>{m.views.toLocaleString('uz-UZ')} ko‘rish</small>}
             </span>
             {m.year && <span><Icon name="calendar" size={15} /> {m.year}</span>}
             {m.runtime && <span><Icon name="clock" size={15} /> {fmtRuntime(m.runtime)}</span>}
@@ -224,7 +237,7 @@ export default function Details({ type }) {
 
       {m.cast.length > 0 && (
         <section className="details__section">
-          <h2 className="section-title container">Aktyorlar tarkibi</h2>
+          <h2 className="section-title container">{DB_CATALOG ? 'Qahramonlar' : 'Aktyorlar tarkibi'}</h2>
           <div className="cast">
             {m.cast.map((c) => (
               <Link to={`/search?q=${encodeURIComponent(c.name)}`} key={c.id} className="cast__item">

@@ -170,6 +170,7 @@ code { font-size: 0.9em; background: rgba(255, 255, 255, 0.07); padding: 1px 6px
 .mcard__poster { position: relative; aspect-ratio: 2 / 3; border-radius: var(--r-sm); overflow: hidden; background: var(--surface); box-shadow: 0 0 0 1px var(--line); transition: box-shadow 320ms var(--ease); }
 .mcard__poster .smart-img img { transition: opacity 480ms var(--ease), transform 700ms var(--ease-out); }
 .mcard__tag { position: absolute; z-index: 2; top: 10px; left: 10px; padding: 4px 7px; border-radius: 2px; background: rgba(11, 16, 20, 0.82); color: var(--text); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.mcard__crown { margin-left: 6px; vertical-align: -2px; color: var(--gold); }
 .mcard__rank { position: absolute; z-index: 2; left: 10px; bottom: 4px; font-family: var(--font-display); font-weight: 700; font-size: calc(var(--card-w) * 0.34); line-height: 1; letter-spacing: -0.05em; color: var(--text); text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); pointer-events: none; }
 .mcard--ranked .mcard__poster::after { content: ''; position: absolute; inset: 55% 0 0; z-index: 1; background: linear-gradient(180deg, transparent, rgba(11, 16, 20, 0.85)); pointer-events: none; }
 .mcard__overlay { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 12px; background: linear-gradient(180deg, rgba(11, 16, 20, 0.1) 30%, rgba(11, 16, 20, 0.92) 100%); opacity: 0; transition: opacity 260ms var(--ease); }

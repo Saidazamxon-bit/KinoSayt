@@ -4,6 +4,7 @@ import Logo from './Logo';
 import Icon from './Icon';
 import Avatar from './Avatar';
 import { useAuth } from '../store/AuthContext';
+import { DB_CATALOG, featuredGenres, genreLink } from '../data/genres';
 
 const LINKS = [
   { to: '/', label: 'Bosh sahifa', end: true },
@@ -12,7 +13,8 @@ const LINKS = [
   { to: '/browse/anime', label: 'Anime' },
   { to: '/schedule', label: 'Jadval' },
 ];
-const NAV_GENRES = [[28, 'Jangari'], [18, 'Drama'], [35, 'Komediya'], [878, 'Ilmiy-fantastik'], [27, 'Qo‘rqinchli'], [10749, 'Romantik'], [16, 'Animatsiya'], [53, 'Triller']];
+// with the anime database "Anime" is the whole catalogue, so it is not repeated
+const navLinks = () => (DB_CATALOG ? LINKS.filter((l) => l.to !== '/browse/anime') : LINKS);
 
 function GenresMenu() {
   const [open, setOpen] = useState(false);
@@ -32,8 +34,8 @@ function GenresMenu() {
       </button>
       {open && (
         <div className="gmenu__panel">
-          {NAV_GENRES.map(([id, name], i) => (
-            <Link key={id} to={`/browse/movie?genre=${id}`}>
+          {featuredGenres(8).map(([id, name], i) => (
+            <Link key={id} to={genreLink(id)}>
               <small>{String(i + 1).padStart(2, '0')}</small> {name} <Icon name="arrowUpRight" size={14} />
             </Link>
           ))}
@@ -130,7 +132,7 @@ export default function Navbar() {
       <div className="nav__inner container">
         <Logo />
         <nav className="nav__links" aria-label="Asosiy menyu">
-          {LINKS.map((l) => (
+          {navLinks().map((l) => (
             <NavLink key={l.to} to={l.to} end={l.end} className="nav__link">
               {l.label}
             </NavLink>

@@ -1,13 +1,39 @@
 import { api, backendHealth } from './http';
 import { DEMO, demoEpisodes } from '../data/catalog';
-import { genreName, LANG_TO_COUNTRY } from '../data/genres';
+import { applyDbGenres, genreName, LANG_TO_COUNTRY } from '../data/genres';
 
 /* ---------------- mode ---------------- */
 let modePromise;
-/** 'live' when the PHP proxy has a TMDB key, otherwise 'demo' (bundled catalogue). */
+/**
+ * 'db'   — the site database (anime / episodes tables) through /api/catalog/*
+ * 'live' — no catalogue tables, but the PHP proxy has a TMDB key
+ * 'demo' — API unreachable: bundled offline catalogue
+ */
 export function catalogMode() {
-  if (!modePromise) modePromise = backendHealth().then((h) => (h.online && h.tmdb ? 'live' : 'demo'));
+  if (!modePromise) {
+    modePromise = backendHealth().then(async (h) => {
+      if (h.online && h.catalog) {
+        try {
+          const { genres } = await api('/catalog/genres');
+          applyDbGenres(genres || []);
+        } catch { applyDbGenres([]); }
+        return 'db';
+      }
+      return h.online && h.tmdb ? 'live' : 'demo';
+    });
+  }
   return modePromise;
+}
+
+const dbCache = new Map();
+function dbGet(path, params = {}) {
+  const key = path + JSON.stringify(params);
+  if (dbCache.has(key)) return dbCache.get(key);
+  const p = api(path, { params });
+  dbCache.set(key, p);
+  p.catch(() => dbCache.delete(key));
+  setTimeout(() => dbCache.delete(key), 120000);
+  return p;
 }
 
 const contentLang = () => localStorage.getItem('kinora:contentLang') || undefined;
@@ -113,12 +139,14 @@ const SECTIONS = {
 
 export async function getSection(key) {
   const mode = await catalogMode();
+  if (mode === 'db') return (await dbGet('/catalog/section', { key: key === 'trending' ? 'featured' : key })).results;
   const s = SECTIONS[key];
   return mode === 'live' ? s.live() : s.demo();
 }
 
 export async function getDetails(type, id) {
   const mode = await catalogMode();
+  if (mode === 'db') return dbGet('/catalog/title', { id });
   if (mode === 'demo') {
     const d = demoDetails(type, id);
     if (!d) throw Object.assign(new Error('Topilmadi'), { status: 404 });
@@ -130,6 +158,7 @@ export async function getDetails(type, id) {
 
 export async function getSeason(id, number) {
   const mode = await catalogMode();
+  if (mode === 'db') return (await dbGet('/catalog/episodes', { id, season: number })).episodes;
   if (mode === 'demo') {
     const show = DEMO.find((x) => x.id === Number(id) && x.type === 'tv');
     return show ? demoEpisodes(show, number) : [];
@@ -149,6 +178,10 @@ export async function getSeason(id, number) {
 export async function getRecommendations(seed) {
   const mode = await catalogMode();
   if (!seed) return getSection('topRated');
+  if (mode === 'db') {
+    const d = await getDetails(seed.type, seed.id).catch(() => null);
+    return d?.similar?.length ? d.similar : getSection('topRated');
+  }
   if (mode === 'demo') {
     const d = demoDetails(seed.type, seed.id);
     return d ? d.similar : getSection('topRated');
@@ -163,6 +196,7 @@ export async function search(query, { signal } = {}) {
   const q = query.trim();
   if (!q) return { results: [], people: [] };
   const mode = await catalogMode();
+  if (mode === 'db') return api('/catalog/search', { params: { q }, signal });
   const lower = q.toLowerCase();
   const genreHits = Object.entries((await import('../data/genres')).GENRES)
     .filter(([, name]) => name.toLowerCase().startsWith(lower))
@@ -210,6 +244,11 @@ export async function discover(kind, filters = {}) {
   const mode = await catalogMode();
   const type = kind === 'movie' ? 'movie' : 'tv';
   const { genre, country, year, sort = 'popular', page = 1 } = filters;
+
+  if (mode === 'db') {
+    const { type: kindType, audio, status } = filters;
+    return api('/catalog/discover', { params: { kind, genre, year, sort, page, type: kindType, audio, status } });
+  }
 
   if (mode === 'demo') {
     let r = DEMO.filter((m) => (kind === 'anime' ? m.anime : m.type === type && (kind !== 'tv' || !m.anime)));
@@ -261,10 +300,22 @@ export async function getSchedule() {
   const mode = await catalogMode();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+  // local calendar dates (toISOString would shift them by the UTC offset, e.g. a day back in Tashkent)
+  const key = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const days = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(today.getTime() + i * 864e5);
-    return { date: d.toISOString().slice(0, 10), weekday: d.getDay(), items: [] };
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    return { date: key(d), weekday: d.getDay(), items: [] };
   });
+
+  if (mode === 'db') {
+    const { items } = await api('/catalog/schedule');
+    items.forEach((it) => {
+      const at = new Date(it.at);
+      const day = days.find((d) => d.date === key(at));
+      if (day) day.items.push({ ...it, time: at.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) });
+    });
+    return days;
+  }
 
   if (mode === 'demo') {
     DEMO.filter((m) => m.type === 'tv').forEach((m, i) => {

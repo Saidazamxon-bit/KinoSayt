@@ -6,12 +6,18 @@ import { CardSkeleton } from '../components/Skeleton';
 import { EmptyState, ErrorState } from '../components/States';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { discover } from '../services/catalog';
-import { COUNTRIES, GENRES, MOVIE_GENRES, TV_GENRES } from '../data/genres';
+import { COUNTRIES, DB_AUDIO, DB_CATALOG, DB_STATUS, DB_TYPES, GENRES, MOVIE_GENRES, TV_GENRES } from '../data/genres';
 
-const KINDS = {
+const TMDB_KINDS = {
   movie: { title: 'Filmlar', text: 'Blokbasterlardan mustaqil kinogacha — janr, mamlakat va yil bo‘yicha saralang.' },
   tv: { title: 'Seriallar', text: 'Butun mavsumlar, yangi qismlar va eng ko‘p muhokama qilinayotgan seriallar.' },
   anime: { title: 'Anime', text: 'Yaponiya animatsiyasi: shōnen, fantastika, drama va to‘liq metrajli filmlar.' },
+};
+// site database: the whole catalogue is anime, split by anime.type
+const DB_KINDS = {
+  anime: { title: 'Barchasi', text: 'O‘zbek tilida anime, serial va filmlar — janr, yil, ovoz va holat bo‘yicha saralang.' },
+  tv: { title: 'Seriallar', text: 'Seriallar, ONA, OVA va maxsus qismlar.' },
+  movie: { title: 'Filmlar', text: 'To‘liq metrajli anime filmlar.' },
 };
 const SORTS = [
   ['popular', 'Mashhur', 'fire'],
@@ -39,7 +45,11 @@ function FilterSelect({ label, icon, value, onChange, options }) {
 export default function Browse() {
   const { kind } = useParams();
   const [sp, setSp] = useSearchParams();
-  const filters = { genre: sp.get('genre') || '', country: sp.get('country') || '', year: sp.get('year') || '', sort: sp.get('sort') || 'popular' };
+  const KINDS = DB_CATALOG ? DB_KINDS : TMDB_KINDS;
+  const filters = {
+    genre: sp.get('genre') || '', country: sp.get('country') || '', year: sp.get('year') || '', sort: sp.get('sort') || 'popular',
+    type: sp.get('type') || '', audio: sp.get('audio') || '', status: sp.get('status') || '',
+  };
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(1);
@@ -48,7 +58,7 @@ export default function Browse() {
   const [retry, setRetry] = useState(0);
   const info = KINDS[kind];
   useDocumentTitle(info?.title);
-  const key = `${kind}|${filters.genre}|${filters.country}|${filters.year}|${filters.sort}`;
+  const key = `${kind}|${filters.genre}|${filters.country}|${filters.year}|${filters.sort}|${filters.type}|${filters.audio}|${filters.status}`;
 
   useEffect(() => { setItems([]); setPage(1); }, [key]);
 
@@ -79,8 +89,8 @@ export default function Browse() {
     v ? next.set(k, v) : next.delete(k);
     setSp(next, { replace: true });
   };
-  const genres = (kind === 'movie' ? MOVIE_GENRES : TV_GENRES).filter((g) => !(kind === 'anime' && g === 16));
-  const active = filters.genre || filters.country || filters.year;
+  const genres = (kind === 'movie' ? MOVIE_GENRES : TV_GENRES).filter((g) => DB_CATALOG || !(kind === 'anime' && g === 16));
+  const active = filters.genre || filters.country || filters.year || filters.type || filters.audio || filters.status;
 
   return (
     <div className="page page--padded browse">
@@ -112,7 +122,15 @@ export default function Browse() {
           ))}
         </div>
         <div className="browse__filters">
-          <FilterSelect label="Mamlakat" icon="globe" value={filters.country} onChange={(v) => set('country', v)} options={COUNTRIES} />
+          {DB_CATALOG ? (
+            <>
+              {kind === 'tv' && <FilterSelect label="Turi" icon="film" value={filters.type} onChange={(v) => set('type', v)} options={DB_TYPES.filter(([t]) => t !== 'film')} />}
+              <FilterSelect label="Ovoz" icon="globe" value={filters.audio} onChange={(v) => set('audio', v)} options={DB_AUDIO} />
+              <FilterSelect label="Holati" icon="clock" value={filters.status} onChange={(v) => set('status', v)} options={DB_STATUS} />
+            </>
+          ) : (
+            <FilterSelect label="Mamlakat" icon="globe" value={filters.country} onChange={(v) => set('country', v)} options={COUNTRIES} />
+          )}
           <FilterSelect label="Yil" icon="calendar" value={filters.year} onChange={(v) => set('year', v)} options={YEARS.map((y) => [y, y.endsWith('s') ? `${y.slice(0, 4)}-yillar` : y])} />
           {active && (
             <button className="link-btn" onClick={() => setSp(filters.sort !== 'popular' ? { sort: filters.sort } : {}, { replace: true })}>

@@ -4,7 +4,7 @@ import SmartImage from './SmartImage';
 import Icon from './Icon';
 import { Skeleton } from './Skeleton';
 import { backdropSet } from '../services/images';
-import { genreName } from '../data/genres';
+import { DB_CATALOG, genreName } from '../data/genres';
 import { mediaPath, watchPath } from './MediaCard';
 
 const INTERVAL = 8000;
@@ -16,7 +16,9 @@ export default function Hero({ items, loading }) {
   const [paused, setPaused] = useState(false);
   const [hover, setHover] = useState(false);
   const navigate = useNavigate();
-  const slides = (items || []).filter((m) => m.backdrop).slice(0, 5);
+  // prefer titles with artwork; titles without it still show (designed fallback image)
+  const withArt = (items || []).filter((m) => m.backdrop);
+  const slides = (withArt.length ? withArt : items || []).slice(0, 5);
   const go = useCallback((i) => setIndex((i + slides.length) % slides.length), [slides.length]);
 
   useEffect(() => {
@@ -33,7 +35,8 @@ export default function Hero({ items, loading }) {
     touch.current = null;
   };
 
-  if (loading || !slides.length) {
+  if (!loading && !slides.length) return null;
+  if (loading) {
     return (
       <section className="hero hero--loading">
         <div className="hero__content container">
@@ -49,7 +52,7 @@ export default function Hero({ items, loading }) {
   }
 
   const m = slides[index];
-  const kind = m.type === 'tv' ? (m.anime ? 'Anime / Serial' : 'Serial') : m.anime ? 'Anime / Film' : 'Film';
+  const kind = m.kindLabel ? `Anime / ${m.kindLabel}` : m.type === 'tv' ? (m.anime ? 'Anime / Serial' : 'Serial') : m.anime ? 'Anime / Film' : 'Film';
 
   return (
     <section
@@ -112,7 +115,7 @@ export default function Hero({ items, loading }) {
           <button className="hero__arrow" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'Davom ettirish' : 'To‘xtatish'}>
             <Icon name={paused ? 'play' : 'pauseLine'} size={16} />
           </button>
-          <Link to="/browse/movie" className="textlink textlink--sm hide-sm">Katalogni ochish <Icon name="arrowUpRight" size={14} /></Link>
+          <Link to={DB_CATALOG ? '/browse/anime' : '/browse/movie'} className="textlink textlink--sm hide-sm">Katalogni ochish <Icon name="arrowUpRight" size={14} /></Link>
         </div>
       </div>
     </section>
