@@ -1,7 +1,8 @@
 const BASE = 'https://image.tmdb.org/t/p/';
 
 /** sizes: poster w185 w342 w500 w780 | backdrop w300 w780 w1280 original | profile w185 h632 */
-const isAbsolute = (p) => /^(https?:)?\/\//i.test(p) || p.startsWith('data:') || p.startsWith('blob:');
+// '/uploads/...' comes from our own backend (MEDIA_BASE_URL=/), not from TMDB
+const isAbsolute = (p) => /^(https?:)?\/\//i.test(p) || p.startsWith('data:') || p.startsWith('blob:') || p.startsWith('/uploads/');
 
 /** TMDB paths get a size prefix; absolute URLs (from the database) are used as they are. */
 export function img(path, size = 'w342') {

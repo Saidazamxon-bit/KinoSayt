@@ -18,6 +18,7 @@ const Library = lazy(() => import('./pages/Library'));
 const Auth = lazy(() => import('./pages/Auth'));
 const Schedule = lazy(() => import('./pages/Schedule'));
 const Premium = lazy(() => import('./pages/Premium'));
+const AdminApp = lazy(() => import('./admin/AdminApp'));
 const NotFound = lazy(() => import('./pages/Static').then((m) => ({ default: m.NotFound })));
 const About = lazy(() => import('./pages/Static').then((m) => ({ default: m.About })));
 const Contact = lazy(() => import('./pages/Static').then((m) => ({ default: m.Contact })));
@@ -46,6 +47,15 @@ function GuestOnly({ children }) {
 export default function App() {
   const { pathname } = useLocation();
   const bare = pathname === '/login' || pathname === '/register';
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    return (
+      <ErrorBoundary resetKey={pathname}>
+        <Suspense fallback={<Loader full />}>
+          <Routes><Route path="/admin/*" element={<AdminApp />} /></Routes>
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
   return (
     <div className="app">
       <a href="#main" className="skip-link">Asosiy kontentga o‘tish</a>

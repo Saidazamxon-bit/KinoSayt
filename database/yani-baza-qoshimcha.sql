@@ -5,7 +5,7 @@
 -- mavjud ma'lumotlar saqlanadi; faylni qayta-qayta ishga tushirish xavfsiz.
 --
 -- Qo'shiladi:
---   1. users        — profil maydonlari (avatar, bio, mamlakat, til)
+--   1. users        — profil maydonlari (avatar, bio, mamlakat, til) va is_admin
 --   2. anime        — treyler, premium, bosh sahifa slayderi belgisi
 --   3. episodes     — tavsif, kadr rasmi, premium belgisi
 --   4. video_subtitles  — qism subtitrlari (WebVTT)
@@ -60,6 +60,7 @@ CALL kn_add_column('users', 'avatar_key', "`avatar_key` VARCHAR(20) NOT NULL DEF
 CALL kn_add_column('users', 'bio',        "`bio` VARCHAR(280) NOT NULL DEFAULT '' AFTER `avatar_key`");
 CALL kn_add_column('users', 'country',    "`country` VARCHAR(80) NOT NULL DEFAULT '' AFTER `bio`");
 CALL kn_add_column('users', 'language',   "`language` VARCHAR(10) NOT NULL DEFAULT 'uz-UZ' AFTER `country`");
+CALL kn_add_column('users', 'is_admin',   "`is_admin` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = admin panelga kira oladi' AFTER `is_active`");
 
 -- ---------------------------------------------------------------------
 -- 2. anime

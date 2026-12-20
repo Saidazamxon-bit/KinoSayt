@@ -6,3 +6,11 @@ api/storage/*
 !api/storage/.htaccess
 *.log
 .DS_Store
+api/config.php
+uploads/*
+!uploads/demo/
+!uploads/.htaccess
+deploy-out/
+kino-backend.zip
+.vercel
+deploy/config.php

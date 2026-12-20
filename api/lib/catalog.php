@@ -19,6 +19,8 @@ function media_url(?string $path): ?string {
     if ($path === '') return null;
     if (preg_match('#^(https?:)?//#i', $path) || str_starts_with($path, 'data:')) return $path;
     $base = rtrim(env('MEDIA_BASE_URL'), '/');
+    // MEDIA_BASE_URL=/ : root-relative links ("/uploads/x.jpg"), served through the frontend's /uploads rewrite
+    if (env('MEDIA_BASE_URL') === '/') return '/' . ltrim($path, '/');
     if ($base === '') {
         $https = ($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
         $host = $_SERVER['HTTP_X_FORWARDED_HOST'] ?? $_SERVER['HTTP_HOST'] ?? 'localhost';
@@ -147,6 +149,28 @@ function own_season_number(array $a): int {
     return 1;
 }
 
+/**
+ * Stand-in for the ev_recount_scheduled / cleanup EVENTs, which shared hosting often refuses:
+ * at most every 5 minutes, anime whose scheduled episodes have come out since the last run are recounted.
+ */
+function maybe_housekeeping(): void {
+    $file = STORAGE_DIR . '/housekeeping.ts';
+    $last = is_file($file) ? (int)@file_get_contents($file) : 0;
+    if ($last > time() - 300) return;
+    if (@file_put_contents($file, (string)time(), LOCK_EX) === false) return;
+    try {
+        $since = gmdate('Y-m-d H:i:s', $last ?: time() - 86400);
+        foreach (q_all('SELECT DISTINCT anime_id FROM episodes WHERE published_at > ? AND published_at <= UTC_TIMESTAMP()', [$since]) as $r) {
+            q("UPDATE anime SET episodes_count = (SELECT COUNT(*) FROM episodes WHERE anime_id = ? AND published_at IS NOT NULL AND published_at <= UTC_TIMESTAMP()),
+                                content_updated_at = UTC_TIMESTAMP() WHERE id = ?", [$r['anime_id'], $r['anime_id']]);
+        }
+        q('DELETE FROM login_attempts WHERE created_at < ?', [now_utc(-86400)]);
+        q('DELETE FROM user_sessions WHERE expires_at < ? OR (revoked_at IS NOT NULL AND revoked_at < ?)', [now_utc(), now_utc(-30 * 86400)]);
+    } catch (Throwable $e) {
+        error_log('[kinora] housekeeping: ' . $e->getMessage());
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /* Endpoints                                                            */
 /* ------------------------------------------------------------------ */
@@ -178,6 +202,7 @@ function catalog_section(): never {
         'ongoing' => ["AND a.status = 'ongoing'", 'a.content_updated_at DESC'],
     ];
     if (!isset($map[$key])) fail('Bo‘lim topilmadi', 404);
+    maybe_housekeeping();
     [$where, $order] = $map[$key];
     $limit = min(40, max(1, (int)($_GET['limit'] ?? 20)));
     header('Cache-Control: public, max-age=60');

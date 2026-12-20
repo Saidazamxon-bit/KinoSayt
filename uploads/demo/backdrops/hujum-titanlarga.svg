@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+<defs><radialGradient id="g" cx=".75" cy=".3" r=".9"><stop offset="0" stop-color="hsl(62,70%,45%)"/><stop offset=".6" stop-color="hsl(177,60%,16%)"/><stop offset="1" stop-color="#07070a"/></radialGradient></defs>
+<rect width="1280" height="720" fill="url(#g)"/>
+<circle cx="1051" cy="293" r="212" fill="hsl(177,80%,70%)" opacity=".16"/>
+<circle cx="779" cy="591" r="115" fill="#fff" opacity=".06"/>
+<text x="1240" y="680" text-anchor="end" font-size="120" font-weight="800" fill="#fff" opacity=".07" font-family="Outfit,Arial,sans-serif">Titanlarga hujum</text>
+</svg>

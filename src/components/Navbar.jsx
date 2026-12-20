@@ -85,6 +85,7 @@ function UserMenu() {
               <span>{user.email}</span>
             </div>
           </div>
+          {user.isAdmin && <Link role="menuitem" to="/admin"><Icon name="grid" size={18} /> Admin panel</Link>}
           <Link role="menuitem" to="/profile"><Icon name="user" size={18} /> Profil</Link>
           <Link role="menuitem" to="/favorites"><Icon name="heart" size={18} /> Sevimlilar</Link>
           <Link role="menuitem" to="/watchlist"><Icon name="bookmark" size={18} /> Ko‘raman ro‘yxati</Link>

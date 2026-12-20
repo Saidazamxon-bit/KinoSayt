@@ -38,7 +38,12 @@ Sayt `c4304_mediayuifilm` bazasidagi (YuiFilm sxemasi) jadvallardan ishlaydi:
    - `episodes`: `description`, `thumbnail`, `is_premium`
    - yangi jadvallar: `video_subtitles` (WebVTT), `contact_messages` (aloqa formasi), `subscriptions` (Premium)
    - `genres` ga o‘zbekcha nomlar, `trg_anime_bu` triggeri yangi ustunlarni ham hisobga oladi
-3. `sinov-malumotlar.sql` — faqat lokal sinov uchun 5 ta soxta anime. Haqiqiy bazaga import qilmang.
+3. `test-anime.sql` — 40 ta sinov anime (38 nom, 2 tasida 2-fasl), qismlar, rejadagi qismlar, video manbalar. Muqovalar `uploads/demo/` dagi SVG, videolar ochiq sinov oqimlari. Qayta import qilish xavfsiz. `database/tools/make_test_anime.py` yaratadi.
+4. `sinov-malumotlar.sql` — eski kichik namuna (5 ta soxta anime).
+
+`yani-baza-qoshimcha.sql` `users.is_admin` ustunini ham qo‘shadi: `is_admin = 1` foydalanuvchi `/admin` panelga kiradi.
+
+> Hosting `CREATE TRIGGER` ga ruxsat bermasa (1419, SUPER yo‘q) yoki EVENT ishlamasa ham sayt to‘g‘ri ishlaydi: qismlar soni, ko‘rib bo‘lingan belgisi va rejadagi qismlar chiqishi PHP tomonidan ham hisoblanadi.
 
 > Eslatma: `episodes` triggerlari `anime` jadvalini yangilaydi, shuning uchun `INSERT INTO episodes ... SELECT ... FROM anime` MySQL 1442 xatosini beradi. ID'larni oldin o‘zgaruvchi yoki vaqtinchalik jadvalga oling.
 
@@ -54,12 +59,15 @@ npm run dev                 # Frontend: http://localhost:5173 (/api avtomatik pr
 
 `/api/health` javobida `catalog: true` bo‘lsa, sayt ma’lumotlarni bazadan oladi. API ishlamasa — ichki demo katalog ko‘rsatiladi.
 
-## Production
+## Admin panel
 
-```bash
-npm run build
-```
-`dist/` ichidagi fayllarni va `api/` papkasini (hamda `.env`ni) bitta domenga joylang. Apache uchun `api/.htaccess` tayyor; SPA uchun barcha boshqa yo‘llarni `index.html`ga yo‘naltiring.
+`/admin` — faqat `users.is_admin = 1` uchun: statistika, anime CRUD (poster/fon yuklash, janr, studiya, fasllar, e’lon/slayder/premium), qismlar (bittalab yoki oraliq bilan, video havola shabloni `{n}` / `{nn}`), video manbalar va `.vtt` subtitrlar, janrlar, studiyalar, foydalanuvchilar (bloklash, admin, Premium berish), aloqa xabarlari. API: `api/lib/admin.php` (`/api/admin/*`).
+
+## Production (Vercel + PHP hosting)
+
+- **Frontend — Vercel.** `vercel.json` `/api/*` va `/uploads/*` ni PHP hostingga yo‘naltiradi (bir domen — CORS va cookie muammosi yo‘q), qolgan yo‘llar `index.html`.
+- **Backend — PHP hosting.** `deploy/package-backend.sh` → `kino-backend.zip` (`kino/` papkasi + `sql/` + `OQING.txt`). Sozlamalar `api/config.php` da (`api/config.example.php` dan nusxa). Baza `api/install.php` orqali o‘rnatiladi (kalit: `INSTALL_KEY`), keyin bu faylni o‘chiring.
+- Apache `.htaccess` fayllari `config.php`, `lib/`, `storage/` ni yopadi, `uploads/` da PHP ishlamaydi. Rewrite ishlamasa API `index.php?r=/health` ko‘rinishida ham ishlaydi.
 
 ## API
 

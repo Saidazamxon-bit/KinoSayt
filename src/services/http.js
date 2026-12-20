@@ -14,16 +14,20 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, params, signal } = {}) {
-  const url = new URL('/api' + path, window.location.origin);
+// API root: '/api' (same origin: Vite proxy locally, Vercel rewrite in production) or VITE_API_URL
+const API_ROOT = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
+
+export async function api(path, { method = 'GET', body, params, signal, form } = {}) {
+  const url = new URL(API_ROOT + path, window.location.origin);
   if (params) Object.entries(params).forEach(([k, v]) => v !== undefined && v !== '' && v !== null && url.searchParams.set(k, v));
   const headers = { Accept: 'application/json' };
   const token = tokenStore.get();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body) headers['Content-Type'] = 'application/json';
+  if (body && !form) headers['Content-Type'] = 'application/json';
   let res;
   try {
-    res = await fetch(url, { method, headers, body: body ? JSON.stringify(body) : undefined, signal });
+    // form: FormData upload (browser sets the multipart boundary itself)
+    res = await fetch(url, { method, headers, body: form || (body ? JSON.stringify(body) : undefined), signal });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new ApiError('Server bilan aloqa yo‘q', 0, { code: 'offline' });

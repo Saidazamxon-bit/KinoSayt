@@ -83,12 +83,18 @@ function progress_save(): never {
     $dur = max(0, (int)($b['duration'] ?? 0));
     if ($dur > 0 && !$e['duration_sec']) q('UPDATE episodes SET duration_sec = ? WHERE id = ? AND duration_sec IS NULL', [$dur, $e['id']]);
 
-    // completion is set by trg_watch_history_* (>= 90% of duration_sec)
-    q('INSERT INTO watch_history (user_id, episode_id, anime_id, last_position_sec, watched_sec) VALUES (?, ?, ?, ?, ?)
+    // Completion (>= 90% of duration_sec) is also set by trg_watch_history_*; it is computed here too
+    // so the site behaves the same on hosting where the triggers could not be created.
+    $len = (int)($e['duration_sec'] ?: $dur);
+    if ($len > 0) $pos = min($pos, $len);
+    $completed = $len > 0 && $pos >= $len * 0.9 ? 1 : 0;
+    q('INSERT INTO watch_history (user_id, episode_id, anime_id, last_position_sec, watched_sec, is_completed) VALUES (?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE last_position_sec = VALUES(last_position_sec),
                                watched_sec = GREATEST(watched_sec, VALUES(watched_sec)),
+                               is_completed = GREATEST(is_completed, VALUES(is_completed)),
                                last_watched_at = UTC_TIMESTAMP()',
-        [$u['id'], $e['id'], $e['anime_id'], $pos, $pos]);
+        [$u['id'], $e['id'], $e['anime_id'], $pos, $pos, $completed]);
+    if ($completed) q('CALL sp_sync_watchlist_completed(?, ?)', [$u['id'], $e['anime_id']]);
 
     // optional seek report: { skip: { from, to } }
     $skip = $b['skip'] ?? null;

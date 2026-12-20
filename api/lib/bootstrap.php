@@ -20,7 +20,15 @@ function env(string $key, string $default = ''): string {
 
 define('ROOT_DIR', dirname(__DIR__, 2));
 define('STORAGE_DIR', ROOT_DIR . '/api/storage');
+
+// Hosting: settings live in api/config.php (a PHP file is never served as text, unlike .env on nginx).
+// Local development: .env in the project root.
+if (is_file(ROOT_DIR . '/api/config.php')) {
+    $cfg = require ROOT_DIR . '/api/config.php';
+    if (is_array($cfg)) foreach ($cfg as $k => $v) if (getenv((string)$k) === false) putenv("$k=" . (is_bool($v) ? ($v ? '1' : '0') : $v));
+}
 load_env(ROOT_DIR . '/.env');
+define('UPLOAD_DIR', rtrim(env('UPLOAD_DIR', ROOT_DIR . '/uploads'), '/'));
 
 function json_out($data, int $status = 200): never {
     http_response_code($status);
@@ -50,6 +58,7 @@ function cors(): void {
         header("Access-Control-Allow-Origin: $origin");
         header('Vary: Origin');
         header('Access-Control-Allow-Headers: Content-Type, Authorization');
+        header('Access-Control-Max-Age: 600');
         header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
     }
     if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') { http_response_code(204); exit; }

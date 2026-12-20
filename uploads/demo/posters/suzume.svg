@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(158,70%,42%)"/><stop offset="1" stop-color="hsl(218,65%,14%)"/></linearGradient>
+<linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".8"/></linearGradient></defs>
+<rect width="300" height="450" fill="url(#g)"/>
+<circle cx="261" cy="176" r="113" fill="hsl(218,80%,70%)" opacity=".22"/>
+<circle cx="70" cy="241" r="65" fill="#fff" opacity=".08"/>
+<text x="24" y="52" font-size="22" fill="#fff" opacity=".55" font-family="'Hiragino Sans','Noto Sans JP',sans-serif">すずめの戸締まり</text>
+<rect width="300" height="450" fill="url(#s)"/>
+<g fill="#fff" font-family="Outfit,'Segoe UI',Arial,sans-serif"><text x="24" y="380" font-size="34" font-weight="800">Suzume</text></g>
+</svg>

@@ -61,7 +61,7 @@ function video_sources(): never {
         if ($multiAudio) $label .= ' · ' . ($audioName[$s['audio_lang']] ?? $s['audio_lang']);
         $sources[] = [
             'id' => (int)$s['id'],
-            'src' => needs_proxy($url) ? '/api/stream?source=' . (int)$s['id'] : $url,
+            'src' => needs_proxy($url) ? '/api/stream?source=' . (int)$s['id'] : media_url($url),
             'type' => $s['provider'] === 'embed' ? 'embed' : mime_for($url, $s['mime_type']),
             'quality' => $label,
             'audio' => $s['audio_lang'],

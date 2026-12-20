@@ -38,6 +38,7 @@ function public_user(array $u): array {
         'emailVerified' => !empty($u['email_verified_at']),
         'createdAt' => gmdate('c', strtotime($u['created_at'] . ' UTC')),
         'premium' => user_premium((int)$u['id']),
+        'isAdmin' => (bool)($u['is_admin'] ?? false),
     ];
 }
 

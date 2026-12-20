@@ -54,6 +54,15 @@ function has_column(string $table, string $column): bool {
     return $cache[$k];
 }
 
+/**
+ * Visitor IP. Behind the Vercel rewrite every request comes from Vercel, so with TRUST_PROXY=1
+ * the first X-Forwarded-For address is used (only enable it when the API sits behind a proxy).
+ */
 function client_ip(): string {
-    return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    if (env('TRUST_PROXY') === '1') {
+        $fwd = trim(explode(',', (string)($_SERVER['HTTP_X_REAL_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+        if (filter_var($fwd, FILTER_VALIDATE_IP)) $ip = $fwd;
+    }
+    return substr($ip, 0, 45);
 }

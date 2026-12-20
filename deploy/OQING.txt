@@ -1,0 +1,86 @@
+KINORA — BACKEND O‘RNATISH (PHP + MySQL)
+==========================================
+
+Paket ichida:
+  kino/   — hostingdagi  www/6b0d6eccaf321.clouduz.ru/kino/  papkasiga yuklanadi
+  sql/    — o‘sha SQL fayllar (install.php ishlamasa phpMyAdmin uchun)
+
+Talablar: PHP 8.1+ (pdo_mysql), MySQL 8.0.17+.
+
+
+1-QADAM. Fayllarni yuklash
+--------------------------
+Hosting fayl menejeri (yoki FTP) orqali  kino/  papkasining ICHIDAGI hamma narsani
+www/6b0d6eccaf321.clouduz.ru/kino/  ga yuklang. Natija shunday bo‘lsin:
+
+  kino/.htaccess
+  kino/api/index.php
+  kino/api/install.php
+  kino/api/config.php        <- baza login/paroli shu yerda
+  kino/api/lib/...
+  kino/api/storage/sql/...
+  kino/uploads/demo/...
+
+Yashirin fayllar (.htaccess) ham yuklanganini tekshiring.
+kino/uploads  va  kino/api/storage  papkalariga yozish huquqi bo‘lsin (755).
+
+
+2-QADAM. config.php ni tekshirish
+---------------------------------
+kino/api/config.php ni oching. DB_NAME — baza nomi. Hosting panelida
+(“MySQL” / “Ma’lumotlar bazalari”) baza nomi boshqacha bo‘lsa, shu yerga yozing.
+
+
+3-QADAM. Bazani o‘rnatish
+-------------------------
+Brauzerda oching:
+  https://6b0d6eccaf321.clouduz.ru/kino/api/install.php
+
+ - “Ma’lumotlar bazasi: ulandi” chiqishi kerak.
+ - O‘rnatish kaliti: config.php dagi INSTALL_KEY qiymati.
+ - Admin email va parolni yozing (shu bilan saytga kirasiz).
+ - “O‘rnatish” ni bosing.
+
+“Trigger yaratishga ruxsat bermadi” degan sariq ogohlantirish chiqsa — normal holat,
+sayt ularsiz ham to‘liq ishlaydi.
+
+TAYYOR bo‘lgach  kino/api/install.php  faylini O‘CHIRING.
+
+install.php ishlamasa: phpMyAdmin → bazani tanlang → Import:
+  1) sql/yani-baza.sql   2) sql/yani-baza-qoshimcha.sql   3) sql/test-anime.sql
+Keyin saytda ro‘yxatdan o‘ting va phpMyAdmin → SQL:
+  UPDATE users SET is_admin = 1 WHERE email = 'sizning@email.uz';
+
+
+4-QADAM. Tekshirish
+-------------------
+  https://6b0d6eccaf321.clouduz.ru/kino/api/health
+Javob:  {"ok":true,"db":true,"catalog":true,"titles":40,...}
+
+“Topilmadi” yoki 404 chiqsa (rewrite ishlamayapti), shuni oching:
+  https://6b0d6eccaf321.clouduz.ru/kino/api/index.php?r=/health
+Bu ishlasa, Vercel dagi vercel.json da manzilni
+  https://6b0d6eccaf321.clouduz.ru/kino/api/index.php?r=/:path*
+ko‘rinishiga o‘zgartirish kerak bo‘ladi.
+
+
+5-QADAM. Sayt (Vercel)
+----------------------
+Frontend Vercel da. /api/* va /uploads/* so‘rovlari Vercel orqali shu hostingga
+yo‘naltiriladi (vercel.json). Saytga kiring → admin email/parol → yuqori o‘ngdagi
+avatar menyusi → “Admin panel”  (yoki to‘g‘ridan-to‘g‘ri /admin).
+
+
+ADMIN PANEL
+-----------
+ - Boshqaruv: statistika, eng ko‘p ko‘rilganlar, rejadagi qismlar
+ - Anime: qo‘shish/tahrirlash/o‘chirish, poster va fon yuklash, janr/studiya,
+   e’lon / slayder / premium / 18+ tugmalari, fasllar (franshiza kaliti)
+ - Qismlar: bitta yoki ko‘p qism (masalan 1–24, haftada bitta), video manbalar
+   (mp4, m3u8, Telegram, embed), subtitrlar (.vtt)
+ - Janrlar, Studiyalar
+ - Foydalanuvchilar: qidirish, bloklash, admin qilish, Premium berish (kunlar bilan)
+ - Xabarlar: “Aloqa” formasidan kelgan murojaatlar
+
+Sinov anime: muqovalari oddiy rasm, videolari — ochiq sinov videolari (anime emas).
+Haqiqiy poster va video havolalarini admin paneldan qo‘ying.

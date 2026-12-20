@@ -1,0 +1,20 @@
+# Yuklangan fayllar: faqat rasm / subtitr, PHP ishga tushmasin
+Options -Indexes
+<FilesMatch "\.(php\d?|phtml|phar|pl|py|cgi|sh|htaccess)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+<IfModule mod_mime.c>
+  AddType image/svg+xml .svg
+  AddType text/vtt .vtt
+</IfModule>
+<IfModule mod_headers.c>
+  Header set Access-Control-Allow-Origin "*"
+  Header set Cache-Control "public, max-age=604800"
+  Header set X-Content-Type-Options "nosniff"
+</IfModule>
