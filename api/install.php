@@ -45,6 +45,11 @@ function sql_statements(string $sql): array {
 function run_file(PDO $pdo, string $file, array &$log): bool {
     $sql = file_get_contents($file);
     if ($sql === false) { $log[] = ['err', basename($file) . ': fayl topilmadi']; return false; }
+    // MariaDB has no multi-valued JSON indexes (MySQL 8.0.17+): drop just those index lines.
+    if (stripos((string)$pdo->query('SELECT VERSION()')->fetchColumn(), 'mariadb') !== false) {
+        $sql = preg_replace('/,\s*KEY\s+`\w+`\s*\(\(CAST\([^;]*?ARRAY\)\)\)/i', '', $sql, -1, $n);
+        if ($n) $log[] = ['warn', basename($file) . ": MariaDB — $n ta JSON indeksi (CAST … ARRAY) o‘tkazib yuborildi, sayt ishiga ta’sir qilmaydi."];
+    }
     $ok = 0;
     $skipped = [];
     foreach (sql_statements($sql) as $stmt) {
@@ -58,7 +63,8 @@ function run_file(PDO $pdo, string $file, array &$log): bool {
             }
             // EVENTs need the EVENT privilege; TRIGGERs fail with 1419 when binary logging is on and
             // log_bin_trust_function_creators = 0. The PHP API does the same work itself, so both are optional.
-            $optional = (bool)preg_match('/^\s*(CREATE|DROP)\s+(DEFINER\s*=\s*\S+\s+)?(EVENT|TRIGGER)/i', $stmt);
+            // VIEWs are reporting helpers the API never reads; some use MySQL-only syntax that MariaDB rejects.
+            $optional = (bool)preg_match('/^\s*(CREATE|DROP)\s+(OR\s+REPLACE\s+)?(ALGORITHM\s*=\s*\w+\s+)?(DEFINER\s*=\s*\S+\s+)?(SQL\s+SECURITY\s+\w+\s+)?(EVENT|TRIGGER|VIEW)/i', $stmt);
             $log[] = [$optional ? 'warn' : 'err', basename($file) . ': ' . $e->getMessage() . ' — ' . mb_substr(preg_replace('/\s+/', ' ', $stmt), 0, 140)];
             if (!$optional) return false;
         }
@@ -145,7 +151,7 @@ li{margin:4px 0;word-break:break-word}
   <strong>Ma’lumotlar bazasi:</strong>
   <?php if ($dbInfo['ok']): ?>
     <span class="ok">ulandi</span> — <?= h($dbInfo['name']) ?> (MySQL <?= h($dbInfo['version']) ?>), jadvallar: <?= (int)$dbInfo['tables'] ?>
-    <?php if (version_compare(preg_replace('/[^0-9.].*$/', '', $dbInfo['version']), '8.0.17', '<') || stripos($dbInfo['version'], 'mariadb') !== false): ?>
+    <?php if (stripos($dbInfo['version'], 'mariadb') === false && version_compare(preg_replace('/[^0-9.].*$/', '', $dbInfo['version']), '8.0.17', '<')): ?>
       <p class="warn">Diqqat: yani-baza.sql MySQL 8.0.17+ talab qiladi (CHECK, multi-valued index). Bu serverda xato berishi mumkin.</p>
     <?php endif; ?>
   <?php else: ?>
